@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { getCurrentUser } from 'aws-amplify/auth';
 import { Product, ActiveScreen } from './types';
 import { INITIAL_PRODUCTS } from './data/mockData';
 import { lambdaGetProducts } from './api/lambdaService';
@@ -17,6 +18,26 @@ export default function App() {
   const [activeScreen, setActiveScreen] = useState<ActiveScreen>('dashboard');
   const [isAdminMode, setIsAdminMode] = useState<boolean>(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    getCurrentUser()
+      .then(() => {
+        if (isMounted) setIsAuthenticated(true);
+      })
+      .catch((error: unknown) => {
+        if (isMounted) setIsAuthenticated(false);
+        if (!(error instanceof Error) || error.name !== 'UserUnAuthenticatedException') {
+          console.error('Error checking the current Cognito user:', error);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   // Products state
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
@@ -69,6 +90,19 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+    // Si no está autenticado, mostramos solo la pantalla de Login/Registro
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-[#f4fcf2] flex items-center justify-center">
+        <AuthModals
+          isOpen={true} // Forzamos que esté abierto
+          onClose={() => {}} // No permitimos cerrar el modal sin loguearse
+          onAuthenticated={() => setIsAuthenticated(true)}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#f4fcf2] text-[#161d17] font-['Plus_Jakarta_Sans',sans-serif] flex flex-col justify-between selection:bg-[#28852e] selection:text-white">
       {/* Top Header */}
@@ -77,6 +111,7 @@ export default function App() {
         onNavigate={handleNavigate}
         onToggleAdmin={handleToggleAdmin}
         isAdmin={isAdminMode}
+        isAuthenticated={isAuthenticated}
       />
 
       {/* Main Content View Container */}
@@ -137,7 +172,7 @@ export default function App() {
       <AuthModals
         isOpen={isAuthModalOpen}
         onClose={() => setIsAuthModalOpen(false)}
-        onNavigate={handleNavigate}
+        onAuthenticated={() => setIsAuthenticated(true)}
       />
 
       {/* Fixed Bottom Navigation */}

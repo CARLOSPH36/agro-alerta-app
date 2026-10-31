@@ -11,8 +11,10 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
+    "@aws-amplify/ui-react": "^6.15.7",
     "@google/genai": "^2.4.0",
     "@vitejs/plugin-react": "^6.1.1",
+    "aws-amplify": "^6.22.2",
     "dotenv": "^17.2.3",
     "express": "^4.21.2",
     "lucide-react": "^0.546.0",

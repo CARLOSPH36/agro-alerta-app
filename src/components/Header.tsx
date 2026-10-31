@@ -6,13 +6,15 @@ interface HeaderProps {
   onNavigate: (screen: ActiveScreen) => void;
   onToggleAdmin: () => void;
   isAdmin: boolean;
+  isAuthenticated: boolean;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   activeScreen,
   onNavigate,
   onToggleAdmin,
-  isAdmin
+  isAdmin,
+  isAuthenticated
 }) => {
   return (
     <header className="fixed top-0 inset-x-0 z-40 bg-[#f4fcf2]/90 backdrop-blur-xl pt-safe shadow-[0_1px_8px_rgba(0,0,0,0.04)] border-b border-[#dde5db]/60">
@@ -84,8 +86,12 @@ export const Header: React.FC<HeaderProps> = ({
             className="w-8 h-8 rounded-full bg-[#006b17] text-white flex items-center justify-center hover:opacity-90 active:scale-95 transition-all shadow-sm relative"
           >
             <span className="material-symbols-outlined text-[18px]">person</span>
-            {isAdmin && (
-              <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-yellow-400 border-2 border-white rounded-full"></span>
+            {(isAdmin || isAuthenticated) && (
+              <span
+                className={`absolute -top-0.5 -right-0.5 w-2.5 h-2.5 border-2 border-white rounded-full ${
+                  isAdmin ? 'bg-yellow-400' : 'bg-[#a5f69d]'
+                }`}
+              ></span>
             )}
           </button>
         </div>
