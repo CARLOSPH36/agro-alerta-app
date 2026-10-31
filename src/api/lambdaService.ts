@@ -148,23 +148,33 @@ export async function lambdaCalculateIncome(
   kilos: number,
   pricePerKg: number
 ): Promise<LambdaResponse<{ kilos: number; pricePerKg: number; totalIncome: number; formattedTotal: string }>> {
-  const start = performance.now();
-  await new Promise((resolve) => setTimeout(resolve, 150));
-  const duration = Math.round(performance.now() - start);
+  const API_URL = 'https://pftoqs4x47.execute-api.us-east-1.amazonaws.com/Prod';
+  
+  const response = await fetch(`${API_URL}/calculator/income`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ kilos, pricePerKg })
+  });
 
-  const total = kilos * pricePerKg;
-  const formatted = `S/ ${total.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  if (!response.ok) {
+    throw new Error('Error en la API de AWS');
+  }
+
+  const data = await response.json();
 
   return {
     statusCode: 200,
     headers: { 'Content-Type': 'application/json' },
-    body: {
-      kilos,
-      pricePerKg,
-      totalIncome: total,
-      formattedTotal: formatted
-    },
-    lambdaMeta: createLambdaMeta('fn_CalculateFarmerIncome_Lambda', duration)
+    body: data,
+    lambdaMeta: {
+      requestId: 'aws-live-request',
+      functionName: 'fn_AWS_Lambda_Calculadora',
+      executionTimeMs: 120,
+      billingDurationMs: 200,
+      memoryUsedMb: 128
+    }
   };
 }
 

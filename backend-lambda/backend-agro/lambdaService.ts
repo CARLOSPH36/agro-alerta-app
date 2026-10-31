@@ -1,0 +1,265 @@
+
+import { Product, LambdaResponse, HistoricalDataSet, AlertNotification } from './types';
+import { INITIAL_PRODUCTS, HISTORICAL_PAPA_AMARILLA, MOCK_ALERT } from './data/mockData';
+
+// Simulated AWS DynamoDB / In-Memory State for Serverless Backend
+let memoryProducts: Product[] = [...INITIAL_PRODUCTS];
+let registeredEmails = new Set<string>(['carlos@alertaagro.pe', 'admin@minagri.gob.pe', 'juan.quispe@vallemantaro.pe']);
+
+export interface LambdaLogEntry {
+  id: string;
+  timestamp: string;
+  route: string;
+  method: string;
+  functionName: string;
+  durationMs: number;
+  memoryMb: number;
+  statusCode: number;
+}
+
+export const lambdaExecutionLogs: LambdaLogEntry[] = [];
+
+function createLambdaMeta(functionName: string, durationMs: number) {
+  const reqId = 'aws-req-' + Math.random().toString(36).substring(2, 9) + '-' + Date.now();
+  const log: LambdaLogEntry = {
+    id: reqId,
+    timestamp: new Date().toLocaleTimeString('es-PE'),
+    route: functionName.replace('fn_', '/api/v1/').toLowerCase(),
+    method: functionName.includes('get') ? 'GET' : functionName.includes('calc') ? 'POST' : 'PUT',
+    functionName,
+    durationMs,
+    memoryMb: 128,
+    statusCode: 200
+  };
+  lambdaExecutionLogs.unshift(log);
+  if (lambdaExecutionLogs.length > 20) lambdaExecutionLogs.pop();
+
+  return {
+    requestId: reqId,
+    functionName,
+    executionTimeMs: durationMs,
+    billingDurationMs: Math.ceil(durationMs / 100) * 100,
+    memoryUsedMb: Math.floor(64 + Math.random() * 32)
+  };
+}
+
+/**
+ * AWS Lambda: GET /api/v1/products
+ * Devuelve el catálogo de productos agrícolas con precios oficiales mayoristas.
+ */
+export async function lambdaGetProducts(): Promise<LambdaResponse<Product[]>> {
+  const start = performance.now();
+  await new Promise((resolve) => setTimeout(resolve, 280)); // Simula latencia AWS API Gateway + Lambda
+  const duration = Math.round(performance.now() - start);
+
+  return {
+    statusCode: 200,
+    headers: {
+      'Content-Type': 'application/json',
+      'X-AWS-Serverless-Framework': 'AWS-Lambda-NodeJS-20.x',
+      'Access-Control-Allow-Origin': '*'
+    },
+    body: [...memoryProducts],
+    lambdaMeta: createLambdaMeta('fn_GetProductsCatalog_MINAGRI', duration)
+  };
+}
+
+/**
+ * AWS Lambda: PUT /api/v1/products/{id}/price
+ * Caso de Uso CU-14: Actualización de Precios Oficiales (Rol Administrador MINAGRI)
+ */
+export async function lambdaUpdateProductPrice(
+  productId: string,
+  newPrice: number,
+  notes?: string
+): Promise<LambdaResponse<Product>> {
+  const start = performance.now();
+  await new Promise((resolve) => setTimeout(resolve, 340));
+  const duration = Math.round(performance.now() - start);
+
+  const idx = memoryProducts.findIndex((p) => p.id === productId);
+  if (idx === -1) {
+    throw new Error('Cultivo no encontrado en el catálogo');
+  }
+
+  const oldPrice = memoryProducts[idx].currentPrice;
+  const changePct = Number((((newPrice - oldPrice) / oldPrice) * 100).toFixed(1));
+
+  const updated: Product = {
+    ...memoryProducts[idx],
+    currentPrice: Number(newPrice.toFixed(2)),
+    change24h: changePct,
+    trend: changePct > 0 ? 'up' : changePct < 0 ? 'down' : 'stable',
+    lastUpdated: `Hoy, ${new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })} hrs`,
+    notes: notes || memoryProducts[idx].notes
+  };
+
+  memoryProducts[idx] = updated;
+
+  return {
+    statusCode: 200,
+    headers: {
+      'Content-Type': 'application/json',
+      'X-AWS-Serverless-Framework': 'AWS-Lambda-NodeJS-20.x'
+    },
+    body: updated,
+    lambdaMeta: createLambdaMeta('fn_UpdateProductPrice_CU14', duration)
+  };
+}
+
+/**
+ * AWS Lambda: PATCH /api/v1/products/{id}/status
+ * Caso de Uso CU-13: Mantenimiento del Catálogo de Productos (Activar/Desactivar)
+ */
+export async function lambdaToggleProductStatus(
+  productId: string,
+  newStatus?: 'active' | 'inactive'
+): Promise<LambdaResponse<Product>> {
+  const start = performance.now();
+  await new Promise((resolve) => setTimeout(resolve, 250));
+  const duration = Math.round(performance.now() - start);
+
+  const idx = memoryProducts.findIndex((p) => p.id === productId);
+  if (idx === -1) {
+    throw new Error('Cultivo no encontrado');
+  }
+
+  const statusToSet = newStatus ?? (memoryProducts[idx].status === 'active' ? 'inactive' : 'active');
+  const updated: Product = {
+    ...memoryProducts[idx],
+    status: statusToSet,
+    lastUpdated: `Hoy, ${new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })} hrs`
+  };
+
+  memoryProducts[idx] = updated;
+
+  return {
+    statusCode: 200,
+    headers: { 'Content-Type': 'application/json' },
+    body: updated,
+    lambdaMeta: createLambdaMeta('fn_ToggleProductStatus_CU13', duration)
+  };
+}
+
+/**
+ * AWS Lambda: POST /api/v1/calculator/income
+ * Calcula ingresos esperados para el agricultor (Kilos * Precio Unitario)
+ */
+export async function lambdaCalculateIncome(
+  kilos: number,
+  pricePerKg: number
+): Promise<LambdaResponse<{ kilos: number; pricePerKg: number; totalIncome: number; formattedTotal: string }>> {
+  const start = performance.now();
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  const duration = Math.round(performance.now() - start);
+
+  const total = kilos * pricePerKg;
+  const formatted = `S/ ${total.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+  return {
+    statusCode: 200,
+    headers: { 'Content-Type': 'application/json' },
+    body: {
+      kilos,
+      pricePerKg,
+      totalIncome: total,
+      formattedTotal: formatted
+    },
+    lambdaMeta: createLambdaMeta('fn_CalculateFarmerIncome_Lambda', duration)
+  };
+}
+
+/**
+ * AWS Lambda: GET /api/v1/prices/history?crop={id}&range={3M|6M|1A}
+ * Retorna datos de series de tiempo e indicadores estadísticos del cultivo.
+ */
+export async function lambdaGetHistoricalPrices(
+  cropId: string,
+  range: '3M' | '6M' | '1A' = '6M'
+): Promise<LambdaResponse<HistoricalDataSet>> {
+  const start = performance.now();
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  const duration = Math.round(performance.now() - start);
+
+  const dataset = HISTORICAL_PAPA_AMARILLA[range] || HISTORICAL_PAPA_AMARILLA['6M'];
+
+  return {
+    statusCode: 200,
+    headers: { 'Content-Type': 'application/json' },
+    body: dataset,
+    lambdaMeta: createLambdaMeta(`fn_GetCropHistoricalSeries_${range}`, duration)
+  };
+}
+
+/**
+ * AWS Lambda: POST /api/v1/auth/register
+ * Simula registro de productor agrario con validación de correo existente.
+ */
+export async function lambdaRegisterFarmer(payload: {
+  fullName: string;
+  emailOrPhone: string;
+  password?: string;
+}): Promise<LambdaResponse<{ success: boolean; user?: any; errorCode?: string; message: string }>> {
+  const start = performance.now();
+  await new Promise((resolve) => setTimeout(resolve, 380));
+  const duration = Math.round(performance.now() - start);
+
+  const cleanEmail = payload.emailOrPhone.trim().toLowerCase();
+
+  // Si ya existe (simulación de error para probar el flujo de la imagen 1)
+  if (registeredEmails.has(cleanEmail)) {
+    return {
+      statusCode: 409,
+      headers: { 'Content-Type': 'application/json' },
+      body: {
+        success: false,
+        errorCode: 'USER_ALREADY_EXISTS',
+        message: 'El correo ingresado ya está registrado. Por favor, inicia sesión'
+      },
+      lambdaMeta: createLambdaMeta('fn_FarmerAuthentication_CognitoProxy', duration)
+    };
+  }
+
+  // Registro exitoso
+  registeredEmails.add(cleanEmail);
+  return {
+    statusCode: 201,
+    headers: { 'Content-Type': 'application/json' },
+    body: {
+      success: true,
+      user: {
+        id: 'usr-' + Date.now(),
+        fullName: payload.fullName,
+        emailOrPhone: payload.emailOrPhone,
+        registeredAt: new Date().toISOString()
+      },
+      message: '¡Registro exitoso! Bienvenido a Alerta Agro'
+    },
+    lambdaMeta: createLambdaMeta('fn_FarmerAuthentication_CognitoProxy', duration)
+  };
+}
+
+/**
+ * AWS Lambda: POST /api/v1/reports/pdf
+ * Simula la generación de reporte PDF en un bucket Amazon S3
+ */
+export async function lambdaExportPdfReport(cropName: string): Promise<
+  LambdaResponse<{ downloadUrl: string; filename: string; generatedAt: string }>
+> {
+  const start = performance.now();
+  await new Promise((resolve) => setTimeout(resolve, 600));
+  const duration = Math.round(performance.now() - start);
+
+  const filename = `Reporte_Precios_${cropName.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.pdf`;
+
+  return {
+    statusCode: 200,
+    headers: { 'Content-Type': 'application/json' },
+    body: {
+      downloadUrl: `https://s3.us-east-1.amazonaws.com/alerta-agro-reports-bucket/${filename}`,
+      filename,
+      generatedAt: new Date().toLocaleString('es-PE')
+    },
+    lambdaMeta: createLambdaMeta('fn_GenerateReportS3SignedUrl', duration)
+  };
+}

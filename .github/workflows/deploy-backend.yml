@@ -1,0 +1,46 @@
+name: Deploy Backend to AWS
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'backend-lambda/backend-agro/**' # Solo se activa si hay cambios en el backend
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      - name: Configurar credenciales de AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+
+      - name: Configurar AWS SAM CLI
+        uses: aws-actions/setup-sam@v2
+        with:
+          use-installer: true
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Instalar esbuild global
+        run: npm install -g esbuild
+
+      - name: Build de la aplicación (SAM)
+        run: |
+          cd backend-lambda/backend-agro
+          sam build
+
+      - name: Despliegue a AWS (SAM)
+        run: |
+          cd backend-lambda/backend-agro
+          sam deploy --no-confirm-changeset --no-fail-on-empty-changeset
