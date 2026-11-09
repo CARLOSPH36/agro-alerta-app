@@ -59,6 +59,19 @@ export interface AlertNotification {
   chartPoints: { label: string; value: number }[];
 }
 
+export interface MarketplaceOffer {
+  id: string;
+  cropName: string;
+  quantity: number;
+  unit: 'Kg' | 'Toneladas';
+  expectedPriceKg: number;
+  availableDate: string;
+  farmerName: string;
+  farmerPhone: string;
+  location: string;
+  createdAt: string;
+}
+
 export interface LambdaResponse<T> {
   statusCode: number;
   headers: Record<string, string>;
@@ -73,10 +86,12 @@ export interface LambdaResponse<T> {
 }
 
 export type ActiveScreen = 
-  | 'dashboard'    // Mis Precios
-  | 'history'      // Detalle De Alerta / Historial de Precios
-  | 'calculator'   // Calculadora de Ingresos
-  | 'catalog'      // Selecciona tus productos
-  | 'alerts'       // Lockscreen and push alerts
-  | 'admin'        // Vista de Administrador (CU-13 & CU-14)
-  | 'auth';        // Modal de Registro
+  | 'dashboard'     // Mis Precios
+  | 'history'       // Detalle De Alerta / Historial de Precios
+  | 'calculator'    // Calculadora de Ingresos
+  | 'catalog'       // Selecciona tus productos
+  | 'alerts'        // Lockscreen and push alerts
+  | 'admin'         // Vista de Administrador (CU-13 & CU-14)
+  | 'auth'          // Modal de Registro
+  | 'publish-offer' // Publicar Oferta de Cosecha
+  | 'marketplace';  // Ofertas Marketplace (Compradores/Agricultores)

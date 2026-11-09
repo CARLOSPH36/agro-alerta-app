@@ -5,6 +5,7 @@ interface HeaderProps {
   activeScreen: ActiveScreen;
   onNavigate: (screen: ActiveScreen) => void;
   onToggleAdmin: () => void;
+  onSignOut: () => void;
   isAdmin: boolean;
   isAuthenticated: boolean;
 }
@@ -13,6 +14,7 @@ export const Header: React.FC<HeaderProps> = ({
   activeScreen,
   onNavigate,
   onToggleAdmin,
+  onSignOut,
   isAdmin,
   isAuthenticated
 }) => {
@@ -94,6 +96,18 @@ export const Header: React.FC<HeaderProps> = ({
               ></span>
             )}
           </button>
+
+          {isAuthenticated && (
+            <button
+              type="button"
+              onClick={onSignOut}
+              title="Cerrar sesión"
+              aria-label="Cerrar sesión"
+              className="w-8 h-8 rounded-full bg-[#e8f0e6] text-[#206c25] flex items-center justify-center hover:bg-[#d9e8d6] active:scale-95 transition-all"
+            >
+              <span className="material-symbols-outlined text-[18px]">logout</span>
+            </button>
+          )}
         </div>
       </div>
     </header>

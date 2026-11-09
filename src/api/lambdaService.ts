@@ -1,9 +1,50 @@
-import { Product, LambdaResponse, HistoricalDataSet, AlertNotification } from '../types';
+
+import { Product, LambdaResponse, HistoricalDataSet, AlertNotification, MarketplaceOffer } from '../types';
 import { INITIAL_PRODUCTS, HISTORICAL_PAPA_AMARILLA, MOCK_ALERT } from '../data/mockData';
 
 // Simulated AWS DynamoDB / In-Memory State for Serverless Backend
 let memoryProducts: Product[] = [...INITIAL_PRODUCTS];
 let registeredEmails = new Set<string>(['carlos@alertaagro.pe', 'admin@minagri.gob.pe', 'juan.quispe@vallemantaro.pe']);
+
+// Initial mock marketplace offers
+let memoryOffers: MarketplaceOffer[] = [
+  {
+    id: 'off-1',
+    cropName: 'Papa Amarilla',
+    quantity: 1500,
+    unit: 'Kg',
+    expectedPriceKg: 1.25,
+    availableDate: '2026-11-20',
+    farmerName: 'Juan Quispe',
+    farmerPhone: '+51 987 654 321',
+    location: 'Huancayo, Junín',
+    createdAt: '2026-11-01'
+  },
+  {
+    id: 'off-2',
+    cropName: 'Maíz Choclo',
+    quantity: 5,
+    unit: 'Toneladas',
+    expectedPriceKg: 2.10,
+    availableDate: '2026-11-25',
+    farmerName: 'María Condori',
+    farmerPhone: '+51 954 123 789',
+    location: 'Urubamba, Cusco',
+    createdAt: '2026-11-02'
+  },
+  {
+    id: 'off-3',
+    cropName: 'Espárrago Verde',
+    quantity: 800,
+    unit: 'Kg',
+    expectedPriceKg: 5.50,
+    availableDate: '2026-11-18',
+    farmerName: 'Carlos Paredes',
+    farmerPhone: '+51 912 345 678',
+    location: 'Ica, Ica',
+    createdAt: '2026-11-03'
+  }
+];
 
 export interface LambdaLogEntry {
   id: string;
@@ -39,6 +80,61 @@ function createLambdaMeta(functionName: string, durationMs: number) {
     executionTimeMs: durationMs,
     billingDurationMs: Math.ceil(durationMs / 100) * 100,
     memoryUsedMb: Math.floor(64 + Math.random() * 32)
+  };
+}
+
+type MarketplaceOfferInput = Pick<
+  MarketplaceOffer,
+  'cropName' | 'quantity' | 'unit' | 'expectedPriceKg' | 'availableDate'
+>;
+
+export async function lambdaGetOffers(): Promise<LambdaResponse<MarketplaceOffer[]>> {
+  const start = performance.now();
+  await new Promise((resolve) => setTimeout(resolve, 220));
+  const duration = Math.round(performance.now() - start);
+
+  return {
+    statusCode: 200,
+    headers: { 'Content-Type': 'application/json' },
+    body: memoryOffers.map((offer) => ({ ...offer })),
+    lambdaMeta: createLambdaMeta('fn_GetMarketplaceOffers', duration)
+  };
+}
+
+export async function lambdaPublishOffer(
+  input: MarketplaceOfferInput
+): Promise<LambdaResponse<MarketplaceOffer>> {
+  const start = performance.now();
+  await new Promise((resolve) => setTimeout(resolve, 280));
+  const duration = Math.round(performance.now() - start);
+
+  if (
+    !input.cropName.trim() ||
+    !Number.isFinite(input.quantity) ||
+    input.quantity <= 0 ||
+    !Number.isFinite(input.expectedPriceKg) ||
+    input.expectedPriceKg <= 0 ||
+    !['Kg', 'Toneladas'].includes(input.unit) ||
+    Number.isNaN(Date.parse(input.availableDate))
+  ) {
+    throw new Error('Los datos de la oferta no son válidos.');
+  }
+
+  const offer: MarketplaceOffer = {
+    ...input,
+    id: `off-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    farmerName: 'Agricultor de Alerta Agro',
+    farmerPhone: '+51 900 000 000',
+    location: 'Perú',
+    createdAt: new Date().toISOString().slice(0, 10)
+  };
+  memoryOffers.unshift(offer);
+
+  return {
+    statusCode: 201,
+    headers: { 'Content-Type': 'application/json' },
+    body: { ...offer },
+    lambdaMeta: createLambdaMeta('fn_PublishMarketplaceOffer', duration)
   };
 }
 

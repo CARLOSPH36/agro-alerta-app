@@ -16,6 +16,8 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   const isCatalogActive = activeScreen === 'catalog';
   const isAlertsActive = activeScreen === 'alerts';
   const isAdminActive = activeScreen === 'admin';
+  const isMarketplaceActive = activeScreen === 'marketplace';
+  const isPublishActive = activeScreen === 'publish-offer';
 
   return (
     <nav className="fixed bottom-0 inset-x-0 z-40 pb-safe bg-[#f4fcf2]/95 backdrop-blur-xl border-t border-[#dde5db] shadow-[0_-2px_12px_rgba(0,0,0,0.05)]">
@@ -52,6 +54,40 @@ export const BottomNav: React.FC<BottomNavProps> = ({
             potted_plant
           </span>
           <span className="text-[11px] leading-tight">Productos</span>
+        </button>
+
+        {/* Ofertas del Marketplace */}
+        <button
+          type="button"
+          onClick={() => onNavigate('marketplace')}
+          className={`flex flex-col items-center justify-center min-w-[48px] min-h-[44px] gap-0.5 transition-colors ${
+            isMarketplaceActive ? 'text-[#006b17] font-bold' : 'text-[#6f7a6b] hover:text-[#161d17]'
+          }`}
+        >
+          <span
+            className="material-symbols-outlined text-[24px]"
+            style={{ fontVariationSettings: isMarketplaceActive ? "'FILL' 1" : "'FILL' 0" }}
+          >
+            store
+          </span>
+          <span className="text-[10px] leading-tight">Ofertas</span>
+        </button>
+
+        {/* Publicar cosecha */}
+        <button
+          type="button"
+          onClick={() => onNavigate('publish-offer')}
+          className={`flex flex-col items-center justify-center min-w-[48px] min-h-[44px] gap-0.5 transition-colors ${
+            isPublishActive ? 'text-[#006b17] font-bold' : 'text-[#6f7a6b] hover:text-[#161d17]'
+          }`}
+        >
+          <span
+            className="material-symbols-outlined text-[24px]"
+            style={{ fontVariationSettings: isPublishActive ? "'FILL' 1" : "'FILL' 0" }}
+          >
+            add_shopping_cart
+          </span>
+          <span className="text-[10px] leading-tight">Publicar</span>
         </button>
 
         {/* Alertas */}

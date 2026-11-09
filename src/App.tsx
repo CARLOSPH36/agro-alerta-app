@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { getCurrentUser } from 'aws-amplify/auth';
+import { getCurrentUser, signOut } from 'aws-amplify/auth';
 import { Product, ActiveScreen } from './types';
 import { INITIAL_PRODUCTS } from './data/mockData';
 import { lambdaGetProducts } from './api/lambdaService';
@@ -12,6 +12,8 @@ import { AdminCatalogView } from './components/AdminCatalogView';
 import { AlertNotificationView } from './components/AlertNotificationView';
 import { IncomeCalculatorView } from './components/IncomeCalculatorView';
 import { AuthModals } from './components/AuthModals';
+import { PublicarOfertaView } from './components/PublicarOfertaView';
+import { OfertasMarketplaceView } from './components/OfertasMarketplaceView';
 
 export default function App() {
   // Screen state - default to 'dashboard' ("Mis Precios") as explicitly requested
@@ -90,7 +92,19 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-    // Si no está autenticado, mostramos solo la pantalla de Login/Registro
+  const handleSignOut = async () => {
+    try {
+      await signOut();
+      setIsAuthenticated(false);
+      setIsAdminMode(false);
+      setActiveScreen('dashboard');
+    } catch (error: unknown) {
+      console.error('Error signing out the Cognito user:', error);
+      window.alert('No se pudo cerrar la sesión. Inténtalo de nuevo.');
+    }
+  };
+
+  // Si no está autenticado, mostramos solo la pantalla de Login/Registro
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-[#f4fcf2] flex items-center justify-center">
@@ -110,6 +124,7 @@ export default function App() {
         activeScreen={activeScreen}
         onNavigate={handleNavigate}
         onToggleAdmin={handleToggleAdmin}
+        onSignOut={handleSignOut}
         isAdmin={isAdminMode}
         isAuthenticated={isAuthenticated}
       />
@@ -166,6 +181,12 @@ export default function App() {
         {activeScreen === 'alerts' && (
           <AlertNotificationView onNavigate={handleNavigate} />
         )}
+
+        {activeScreen === 'publish-offer' && (
+          <PublicarOfertaView onNavigate={handleNavigate} />
+        )}
+
+        {activeScreen === 'marketplace' && <OfertasMarketplaceView />}
       </main>
 
       {/* Modal de Registro y Autenticación (para probar CU de registro/login) */}
