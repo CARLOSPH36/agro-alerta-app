@@ -1,27 +1,49 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Product, ActiveScreen } from '../types';
 import { CalculatorModal } from './CalculatorModal';
+import { lambdaGetHarvestTip } from '../api/lambdaService';
 
 interface FarmerDashboardProps {
   products: Product[];
   activeProduct: Product;
   onSelectProduct: (product: Product) => void;
   onNavigate: (screen: ActiveScreen) => void;
-  onOpenRegisterModal: () => void;
 }
 
 export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
   products,
   activeProduct,
   onSelectProduct,
-  onNavigate,
-  onOpenRegisterModal
+  onNavigate
 }) => {
   const [isCalculatorOpen, setIsCalculatorOpen] = useState(false);
   const [isCompareOpen, setIsCompareOpen] = useState(false);
   const [selectedMarket, setSelectedMarket] = useState('Mercado Mayorista N° 1 (Santa Anita, Lima)');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [harvestTip, setHarvestTip] = useState('');
+  const [isHarvestTipLoading, setIsHarvestTipLoading] = useState(true);
+  const [harvestTipError, setHarvestTipError] = useState(false);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    lambdaGetHarvestTip()
+      .then((response) => {
+        if (isMounted) setHarvestTip(response.body);
+      })
+      .catch((error: unknown) => {
+        console.error('Error loading harvest tip:', error);
+        if (isMounted) setHarvestTipError(true);
+      })
+      .finally(() => {
+        if (isMounted) setIsHarvestTipLoading(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -330,22 +352,13 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
         <div className="flex flex-col">
           <span className="text-sm font-bold text-[#161d17]">Consejo de Cosecha</span>
           <p className="text-xs text-[#3f4a3c] mt-0.5 leading-relaxed">
-            La demanda de {activeProduct.name} suele aumentar los jueves de 4:00 AM a 8:00 AM. Planifique su flete con anticipación.
+            {isHarvestTipLoading
+              ? 'Cargando consejo...'
+              : harvestTipError
+                ? 'No se pudo cargar el consejo. Inténtalo de nuevo más tarde.'
+                : harvestTip}
           </p>
         </div>
-      </div>
-
-      {/* Quick Demo Access Bar to test all mockups */}
-      <div className="p-3 bg-white rounded-xl border border-[#dde5db] text-xs text-[#6f7a6b] flex items-center justify-between">
-        <span>Pruebas de Flujos Adicionales:</span>
-        <button
-          type="button"
-          onClick={onOpenRegisterModal}
-          className="text-[#006b17] font-bold hover:underline flex items-center gap-1"
-        >
-          <span className="material-symbols-outlined text-[16px]">how_to_reg</span>
-          <span>Probar Registro (CU)</span>
-        </button>
       </div>
 
       {/* Calculator Modal */}

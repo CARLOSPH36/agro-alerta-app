@@ -26,7 +26,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
         screen: 'adminDashboard',
         label: 'Panel Admin',
         icon: 'admin_panel_settings',
-        active: ['adminDashboard', 'adminOffers'].includes(activeScreen)
+        active: ['adminDashboard', 'adminOffers', 'adminTip'].includes(activeScreen)
       },
       {
         screen: 'adminUsers',

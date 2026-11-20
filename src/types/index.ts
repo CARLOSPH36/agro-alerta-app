@@ -105,6 +105,7 @@ export type ActiveScreen =
   | 'adminUsers'
   | 'adminProducts'
   | 'adminOffers'
+  | 'adminTip'
   | 'history'       // Detalle De Alerta / Historial de Precios
   | 'calculator'    // Calculadora de Ingresos
   | 'catalog'       // Selecciona tus productos

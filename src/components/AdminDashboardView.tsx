@@ -9,7 +9,9 @@ import {
   lambdaDeleteOffer,
   lambdaGetAllOffers,
   lambdaGetAllUsers,
+  lambdaGetHarvestTip,
   lambdaUpdateProductPrice,
+  lambdaUpdateHarvestTip,
   lambdaUpdateUserStatus
 } from '../api/lambdaService';
 
@@ -23,7 +25,8 @@ interface AdminDashboardViewProps {
 const tabs: { screen: ActiveScreen; label: string }[] = [
   { screen: 'adminUsers', label: 'Usuarios' },
   { screen: 'adminProducts', label: 'Productos y Precios' },
-  { screen: 'adminOffers', label: 'Moderación de Ofertas' }
+  { screen: 'adminOffers', label: 'Moderación de Ofertas' },
+  { screen: 'adminTip', label: 'Consejo del Día' }
 ];
 
 export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
@@ -41,6 +44,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [priceInput, setPriceInput] = useState('');
   const [updatingProductId, setUpdatingProductId] = useState<string | null>(null);
+  const [harvestTip, setHarvestTip] = useState('');
+  const [isUpdatingTip, setIsUpdatingTip] = useState(false);
   const selectedTab = activeScreen === 'adminDashboard' ? 'adminUsers' : activeScreen;
 
   useEffect(() => {
@@ -50,13 +55,15 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       setIsLoading(true);
       setErrorMessage(null);
       try {
-        const [usersResponse, offersResponse] = await Promise.all([
+        const [usersResponse, offersResponse, harvestTipResponse] = await Promise.all([
           lambdaGetAllUsers(),
-          lambdaGetAllOffers()
+          lambdaGetAllOffers(),
+          lambdaGetHarvestTip()
         ]);
         if (isMounted) {
           setUsers(usersResponse.body);
           setOffers(offersResponse.body);
+          setHarvestTip(harvestTipResponse.body);
         }
       } catch (error: unknown) {
         console.error('Error loading administrator data:', error);
@@ -124,6 +131,21 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       setErrorMessage('No se pudo eliminar la oferta.');
     } finally {
       setDeletingOfferId(null);
+    }
+  };
+
+  const handleSaveHarvestTip = async () => {
+    setIsUpdatingTip(true);
+    setErrorMessage(null);
+    try {
+      const response = await lambdaUpdateHarvestTip(harvestTip);
+      setHarvestTip(response.body);
+      window.alert('Consejo actualizado correctamente');
+    } catch (error: unknown) {
+      console.error('Error updating harvest tip:', error);
+      setErrorMessage(error instanceof Error ? error.message : 'No se pudo actualizar el consejo.');
+    } finally {
+      setIsUpdatingTip(false);
     }
   };
 
@@ -301,6 +323,40 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   </button>
                 </article>
               ))}
+            </div>
+          )}
+
+          {selectedTab === 'adminTip' && (
+            <div className="space-y-4 p-5">
+              <div>
+                <h2 className="text-lg font-bold">Consejo de Cosecha</h2>
+                <p className="mt-1 text-sm text-[#596557]">
+                  Este texto se mostrará en la pantalla de Inicio de los agricultores.
+                </p>
+              </div>
+              <label className="block space-y-2">
+                <span className="text-sm font-bold text-[#3f4a3c]">Consejo del Día</span>
+                <textarea
+                  value={harvestTip}
+                  onChange={(event) => {
+                    setHarvestTip(event.target.value);
+                  }}
+                  rows={5}
+                  maxLength={500}
+                  aria-label="Consejo del Día"
+                  className="w-full resize-y rounded-xl border border-[#cbd6c8] bg-white p-3 text-base outline-none focus:border-[#28852e] focus:ring-2 focus:ring-[#28852e]/20"
+                  placeholder="Escribe un consejo útil para los agricultores"
+                />
+                <span className="block text-right text-xs text-[#6f7a6b]">{harvestTip.length}/500</span>
+              </label>
+              <button
+                type="button"
+                onClick={() => void handleSaveHarvestTip()}
+                disabled={isUpdatingTip || !harvestTip.trim() || harvestTip.length > 500}
+                className="min-h-11 rounded-xl bg-[#28852e] px-5 text-sm font-bold text-white hover:bg-[#206c25] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isUpdatingTip ? 'Actualizando...' : 'Actualizar Consejo'}
+              </button>
             </div>
           )}
         </div>

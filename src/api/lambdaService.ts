@@ -4,6 +4,7 @@ import { INITIAL_PRODUCTS, HISTORICAL_PAPA_AMARILLA, MOCK_ALERT } from '../data/
 
 // Simulated AWS DynamoDB / In-Memory State for Serverless Backend
 let memoryProducts: Product[] = [...INITIAL_PRODUCTS];
+let memoryHarvestTip = 'La demanda de Papa Amarilla suele aumentar los jueves...';
 let registeredEmails = new Set<string>(['carlos@alertaagro.pe', 'admin@minagri.gob.pe', 'juan.quispe@vallemantaro.pe']);
 let memoryUsers: AdminUser[] = [
   { id: 'usr-carlos', name: 'Carlos Paredes', email: 'carlos@alertaagro.pe', role: 'Agricultor', isActive: true },
@@ -82,6 +83,38 @@ export interface LambdaLogEntry {
 }
 
 export const lambdaExecutionLogs: LambdaLogEntry[] = [];
+
+export async function lambdaGetHarvestTip(): Promise<LambdaResponse<string>> {
+  const start = performance.now();
+  await new Promise((resolve) => setTimeout(resolve, 180));
+  const duration = Math.round(performance.now() - start);
+
+  return {
+    statusCode: 200,
+    headers: { 'Content-Type': 'application/json' },
+    body: memoryHarvestTip,
+    lambdaMeta: createLambdaMeta('fn_GetHarvestTip', duration)
+  };
+}
+
+export async function lambdaUpdateHarvestTip(newTip: string): Promise<LambdaResponse<string>> {
+  const start = performance.now();
+  await new Promise((resolve) => setTimeout(resolve, 220));
+  const duration = Math.round(performance.now() - start);
+  const trimmedTip = newTip.trim();
+
+  if (!trimmedTip) {
+    throw new Error('El consejo no puede estar vacío.');
+  }
+
+  memoryHarvestTip = trimmedTip;
+  return {
+    statusCode: 200,
+    headers: { 'Content-Type': 'application/json' },
+    body: memoryHarvestTip,
+    lambdaMeta: createLambdaMeta('fn_UpdateHarvestTip', duration)
+  };
+}
 
 function createLambdaMeta(functionName: string, durationMs: number) {
   const reqId = 'aws-req-' + Math.random().toString(36).substring(2, 9) + '-' + Date.now();

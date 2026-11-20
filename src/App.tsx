@@ -34,7 +34,6 @@ export default function App() {
   // Keep the content hidden until Cognito resolves the user's role.
   const [activeScreen, setActiveScreen] = useState<ActiveScreen>('dashboard');
   const [isAdminMode, setIsAdminMode] = useState<boolean>(false);
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [userRole, setUserRole] = useState<UserRole | null>(null);
   const [isRoleLoaded, setIsRoleLoaded] = useState<boolean>(false);
@@ -224,7 +223,6 @@ export default function App() {
             activeProduct={activeProduct}
             onSelectProduct={setActiveProduct}
             onNavigate={handleNavigate}
-            onOpenRegisterModal={() => setIsAuthModalOpen(true)}
           />
         )}
 
@@ -269,7 +267,8 @@ export default function App() {
           'adminDashboard',
           'adminUsers',
           'adminProducts',
-          'adminOffers'
+          'adminOffers',
+          'adminTip'
         ].includes(activeScreen) && (
           <AdminDashboardView
             activeScreen={activeScreen}
@@ -301,13 +300,6 @@ export default function App() {
 
         {isRoleLoaded && activeScreen === 'profile' && <ProfileView onNavigate={handleNavigate} />}
       </main>
-
-      {/* Modal de Registro y Autenticación (para probar CU de registro/login) */}
-      <AuthModals
-        isOpen={isAuthModalOpen}
-        onClose={() => setIsAuthModalOpen(false)}
-        onAuthenticated={handleAuthenticated}
-      />
 
       {/* Fixed Bottom Navigation */}
       {isRoleLoaded && userRole !== null && (
