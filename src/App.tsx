@@ -44,6 +44,7 @@ export default function App() {
       const role = parseUserRole(rawRole);
 
       if (role) {
+        console.log("Actualizando estado userRole a:", role);
         setUserRole(role);
       } else {
         setUserRole(null);
