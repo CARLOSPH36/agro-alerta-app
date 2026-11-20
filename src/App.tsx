@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { getCurrentUser, signOut } from 'aws-amplify/auth';
+import { fetchUserAttributes, getCurrentUser, signOut } from 'aws-amplify/auth';
 import { Product, ActiveScreen } from './types';
 import { INITIAL_PRODUCTS } from './data/mockData';
 import { lambdaGetProducts } from './api/lambdaService';
@@ -15,22 +15,66 @@ import { AuthModals } from './components/AuthModals';
 import { PublicarOfertaView } from './components/PublicarOfertaView';
 import { OfertasMarketplaceView } from './components/OfertasMarketplaceView';
 
+type UserRole = 'Agricultor' | 'Comprador';
+
+const parseUserRole = (value: string | undefined): UserRole | null => {
+  switch (value?.trim().toLowerCase()) {
+    case 'agricultor':
+      return 'Agricultor';
+    case 'comprador':
+      return 'Comprador';
+    default:
+      return null;
+  }
+};
+
 export default function App() {
   // Screen state - default to 'dashboard' ("Mis Precios") as explicitly requested
   const [activeScreen, setActiveScreen] = useState<ActiveScreen>('dashboard');
   const [isAdminMode, setIsAdminMode] = useState<boolean>(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [userRole, setUserRole] = useState<UserRole | null>(null);
+
+  const fetchRole = async () => {
+    try {
+      const attributes = await fetchUserAttributes();
+      console.log('ATRIBUTOS DE COGNITO:', attributes);
+      const rawRole = attributes['custom:role'];
+      const role = parseUserRole(rawRole);
+
+      if (role) {
+        setUserRole(role);
+      } else {
+        setUserRole(null);
+        console.error('The authenticated Cognito user has no valid custom:role attribute:', rawRole);
+      }
+    } catch (error: unknown) {
+      setUserRole(null);
+      console.error('Error fetching the Cognito user role:', error);
+    }
+  };
+
+  const handleAuthenticated = () => {
+    setIsAuthenticated(true);
+    void fetchRole();
+  };
 
   useEffect(() => {
     let isMounted = true;
 
     getCurrentUser()
       .then(() => {
-        if (isMounted) setIsAuthenticated(true);
+        if (isMounted) {
+          setIsAuthenticated(true);
+          void fetchRole();
+        }
       })
       .catch((error: unknown) => {
-        if (isMounted) setIsAuthenticated(false);
+        if (isMounted) {
+          setIsAuthenticated(false);
+          setUserRole(null);
+        }
         if (!(error instanceof Error) || error.name !== 'UserUnAuthenticatedException') {
           console.error('Error checking the current Cognito user:', error);
         }
@@ -96,6 +140,7 @@ export default function App() {
     try {
       await signOut();
       setIsAuthenticated(false);
+      setUserRole(null);
       setIsAdminMode(false);
       setActiveScreen('dashboard');
     } catch (error: unknown) {
@@ -111,7 +156,7 @@ export default function App() {
         <AuthModals
           isOpen={true} // Forzamos que esté abierto
           onClose={() => {}} // No permitimos cerrar el modal sin loguearse
-          onAuthenticated={() => setIsAuthenticated(true)}
+          onAuthenticated={handleAuthenticated}
         />
       </div>
     );
@@ -127,6 +172,7 @@ export default function App() {
         onSignOut={handleSignOut}
         isAdmin={isAdminMode}
         isAuthenticated={isAuthenticated}
+        userRole={userRole}
       />
 
       {/* Main Content View Container */}
@@ -193,7 +239,7 @@ export default function App() {
       <AuthModals
         isOpen={isAuthModalOpen}
         onClose={() => setIsAuthModalOpen(false)}
-        onAuthenticated={() => setIsAuthenticated(true)}
+        onAuthenticated={handleAuthenticated}
       />
 
       {/* Fixed Bottom Navigation */}
@@ -201,6 +247,7 @@ export default function App() {
         activeScreen={activeScreen}
         onNavigate={handleNavigate}
         unreadAlertsCount={1}
+        userRole={userRole}
       />
     </div>
   );

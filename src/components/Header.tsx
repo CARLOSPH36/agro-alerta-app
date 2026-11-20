@@ -8,6 +8,7 @@ interface HeaderProps {
   onSignOut: () => void;
   isAdmin: boolean;
   isAuthenticated: boolean;
+  userRole: 'Agricultor' | 'Comprador' | null;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -16,7 +17,8 @@ export const Header: React.FC<HeaderProps> = ({
   onToggleAdmin,
   onSignOut,
   isAdmin,
-  isAuthenticated
+  isAuthenticated,
+  userRole
 }) => {
   return (
     <header className="fixed top-0 inset-x-0 z-40 bg-[#f4fcf2]/90 backdrop-blur-xl pt-safe shadow-[0_1px_8px_rgba(0,0,0,0.04)] border-b border-[#dde5db]/60">
@@ -67,7 +69,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={onToggleAdmin}
-            title={isAdmin ? "Cambiar a vista Agricultor" : "Acceso Administrador (CU-13 y CU-14)"}
+            title={isAdmin ? `Cambiar a vista ${userRole ?? 'Agricultor'}` : "Acceso Administrador (CU-13 y CU-14)"}
             className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition-all shadow-sm ${
               isAdmin 
                 ? 'bg-[#ba1a1a] text-white hover:bg-[#93000a]' 
@@ -77,7 +79,7 @@ export const Header: React.FC<HeaderProps> = ({
             <span className="material-symbols-outlined text-[15px]">
               {isAdmin ? 'admin_panel_settings' : 'badge'}
             </span>
-            <span>{isAdmin ? 'Admin MINAGRI' : 'Agricultor'}</span>
+            <span>{isAdmin ? 'Admin MINAGRI' : userRole ?? 'Agricultor'}</span>
           </button>
 
           {/* User Profile Avatar (Discrete Access to Admin or User) */}

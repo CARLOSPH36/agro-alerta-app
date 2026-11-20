@@ -38,6 +38,7 @@ export const AuthModals: React.FC<AuthModalsProps> = ({
 }) => {
   const [mode, setMode] = useState<AuthMode>('signUp');
   const [fullName, setFullName] = useState('');
+  const [role, setRole] = useState('Agricultor');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmationCode, setConfirmationCode] = useState('');
@@ -74,7 +75,8 @@ export const AuthModals: React.FC<AuthModalsProps> = ({
           options: {
             userAttributes: {
               email: email.trim(),
-              name: fullName.trim()
+              name: fullName.trim(),
+              'custom:role': role
             }
           }
         });
@@ -172,21 +174,38 @@ export const AuthModals: React.FC<AuthModalsProps> = ({
           </div>
 
           {!needsConfirmation && mode === 'signUp' && (
-            <div className="flex flex-col gap-1">
-              <label htmlFor="auth-full-name" className="text-sm font-semibold text-[#1e6b24]">
-                Nombre completo
-              </label>
-              <input
-                id="auth-full-name"
-                type="text"
-                autoComplete="name"
-                required
-                value={fullName}
-                onChange={(event) => setFullName(event.target.value)}
-                placeholder="Ej. Juan Pérez Quispe"
-                className="w-full h-12 px-3 rounded-xl border border-[#dde5db] bg-white text-base text-[#161d17] focus:outline-none focus:border-[#006b17]"
-              />
-            </div>
+            <>
+              <div className="flex flex-col gap-1">
+                <label htmlFor="auth-full-name" className="text-sm font-semibold text-[#1e6b24]">
+                  Nombre completo
+                </label>
+                <input
+                  id="auth-full-name"
+                  type="text"
+                  autoComplete="name"
+                  required
+                  value={fullName}
+                  onChange={(event) => setFullName(event.target.value)}
+                  placeholder="Ej. Juan Pérez Quispe"
+                  className="w-full h-12 px-3 rounded-xl border border-[#dde5db] bg-white text-base text-[#161d17] focus:outline-none focus:border-[#006b17]"
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label htmlFor="auth-role" className="text-sm font-semibold text-[#1e6b24]">
+                  Soy...
+                </label>
+                <select
+                  id="auth-role"
+                  required
+                  value={role}
+                  onChange={(event) => setRole(event.target.value)}
+                  className="w-full h-12 px-3 rounded-xl border border-[#dde5db] bg-white text-base text-[#161d17] focus:outline-none focus:border-[#006b17]"
+                >
+                  <option value="Agricultor">Agricultor</option>
+                  <option value="Comprador">Comprador</option>
+                </select>
+              </div>
+            </>
           )}
 
           {!needsConfirmation && (
