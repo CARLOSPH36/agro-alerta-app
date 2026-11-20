@@ -36,7 +36,7 @@ export const AuthModals: React.FC<AuthModalsProps> = ({
   onClose,
   onAuthenticated
 }) => {
-  const [mode, setMode] = useState<AuthMode>('signUp');
+  const [mode, setMode] = useState<AuthMode>('signIn');
   const [fullName, setFullName] = useState('');
   const [role, setRole] = useState('Agricultor');
   const [email, setEmail] = useState('');
