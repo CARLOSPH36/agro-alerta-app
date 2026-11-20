@@ -66,10 +66,24 @@ export interface MarketplaceOffer {
   unit: 'Kg' | 'Toneladas';
   expectedPriceKg: number;
   availableDate: string;
+  expirationDate: string;
+  status: 'Disponible' | 'Vendido';
+  productImageUrl?: string;
   farmerName: string;
   farmerPhone: string;
+  additionalPhone?: string;
   location: string;
   createdAt: string;
+}
+
+export type UserRole = 'Agricultor' | 'Comprador' | 'Administrador';
+
+export interface AdminUser {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  isActive: boolean;
 }
 
 export interface LambdaResponse<T> {
@@ -87,6 +101,10 @@ export interface LambdaResponse<T> {
 
 export type ActiveScreen = 
   | 'dashboard'     // Mis Precios
+  | 'adminDashboard'
+  | 'adminUsers'
+  | 'adminProducts'
+  | 'adminOffers'
   | 'history'       // Detalle De Alerta / Historial de Precios
   | 'calculator'    // Calculadora de Ingresos
   | 'catalog'       // Selecciona tus productos
@@ -94,4 +112,5 @@ export type ActiveScreen =
   | 'admin'         // Vista de Administrador (CU-13 & CU-14)
   | 'auth'          // Modal de Registro
   | 'publish-offer' // Publicar Oferta de Cosecha
-  | 'marketplace';  // Ofertas Marketplace (Compradores/Agricultores)
+  | 'marketplace'   // Ofertas Marketplace (Compradores/Agricultores)
+  | 'profile';      // Perfil de Usuario

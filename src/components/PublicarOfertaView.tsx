@@ -1,10 +1,19 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { fetchUserAttributes } from 'aws-amplify/auth';
 import { ActiveScreen, MarketplaceOffer } from '../types';
-import { lambdaPublishOffer } from '../api/lambdaService';
+import { lambdaGetOffers, lambdaPublishOffer, updateOffer } from '../api/lambdaService';
 
 interface PublicarOfertaViewProps {
   onNavigate: (screen: ActiveScreen) => void;
+  offerToEdit?: MarketplaceOffer | null;
+  onOfferSaved?: () => void;
 }
+
+const today = () => {
+  const date = new Date();
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return localDate.toISOString().slice(0, 10);
+};
 
 const tomorrow = () => {
   const date = new Date();
@@ -13,18 +22,118 @@ const tomorrow = () => {
   return localDate.toISOString().slice(0, 10);
 };
 
-export const PublicarOfertaView: React.FC<PublicarOfertaViewProps> = ({ onNavigate }) => {
+const defaultExpirationDate = () => {
+  const date = new Date();
+  date.setDate(date.getDate() + 7);
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return localDate.toISOString().slice(0, 10);
+};
+
+export const PublicarOfertaView: React.FC<PublicarOfertaViewProps> = ({
+  onNavigate,
+  offerToEdit,
+  onOfferSaved
+}) => {
+  const [farmerName, setFarmerName] = useState('');
+  const [farmerPhone, setFarmerPhone] = useState('');
+  const [additionalPhone, setAdditionalPhone] = useState('');
+  const [farmerLocation, setFarmerLocation] = useState('');
+  const [isLoadingProfile, setIsLoadingProfile] = useState(true);
+  const [activeOffers, setActiveOffers] = useState<MarketplaceOffer[]>([]);
+  const [isLoadingMarketReference, setIsLoadingMarketReference] = useState(true);
+  const [marketReferenceError, setMarketReferenceError] = useState<string | null>(null);
   const [cropName, setCropName] = useState('Papa Amarilla');
   const [quantity, setQuantity] = useState('');
   const [unit, setUnit] = useState<MarketplaceOffer['unit']>('Kg');
   const [expectedPriceKg, setExpectedPriceKg] = useState('');
   const [availableDate, setAvailableDate] = useState(tomorrow);
+  const [expirationDate, setExpirationDate] = useState(defaultExpirationDate);
+  const [productImageUrl, setProductImageUrl] = useState('');
   const [isPublishing, setIsPublishing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    if (offerToEdit) {
+      setCropName(offerToEdit.cropName);
+      setQuantity(String(offerToEdit.quantity));
+      setUnit(offerToEdit.unit);
+      setExpectedPriceKg(String(offerToEdit.expectedPriceKg));
+      setAvailableDate(offerToEdit.availableDate);
+      setExpirationDate(offerToEdit.expirationDate);
+      setProductImageUrl(offerToEdit.productImageUrl ?? '');
+      setFarmerName(offerToEdit.farmerName);
+      setFarmerPhone(offerToEdit.farmerPhone);
+      setAdditionalPhone(offerToEdit.additionalPhone ?? '');
+      setFarmerLocation(offerToEdit.location);
+    }
+
+    fetchUserAttributes()
+      .then((attributes) => {
+        if (!isMounted) return;
+        setFarmerName(attributes.name ?? '');
+        setFarmerPhone(attributes.phone_number ?? '');
+        setFarmerLocation(attributes['custom:location'] ?? '');
+      })
+      .catch((error: unknown) => {
+        if (!isMounted) return;
+        console.error('Error fetching farmer profile before publishing:', error);
+      })
+      .finally(() => {
+        if (isMounted) setIsLoadingProfile(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [offerToEdit]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    lambdaGetOffers()
+      .then((response) => {
+        if (isMounted) setActiveOffers(response.body);
+      })
+      .catch((error: unknown) => {
+        console.error('Error loading marketplace reference prices:', error);
+        if (isMounted) {
+          setMarketReferenceError('No se pudo cargar la referencia del mercado.');
+        }
+      })
+      .finally(() => {
+        if (isMounted) setIsLoadingMarketReference(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const normalizedFarmerPhone = farmerPhone.replace(/\D/g, '');
+  const referenceOffers = activeOffers.filter((offer) =>
+    offer.cropName === cropName &&
+    (!normalizedFarmerPhone || offer.farmerPhone.replace(/\D/g, '') !== normalizedFarmerPhone)
+  );
+  const referencePrices = referenceOffers.map((offer) => offer.expectedPriceKg);
+  const marketPriceStats = referencePrices.length > 0
+    ? {
+        min: Math.min(...referencePrices),
+        average: referencePrices.reduce((sum, price) => sum + price, 0) / referencePrices.length,
+        max: Math.max(...referencePrices)
+      }
+    : null;
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrorMessage(null);
+
+    if (isLoadingProfile) return;
+    if (!farmerPhone.trim()) {
+      window.alert('Por favor, completa tu perfil (teléfono) antes de publicar');
+      return;
+    }
 
     const quantityValue = Number(quantity);
     const priceValue = Number(expectedPriceKg);
@@ -33,22 +142,36 @@ export const PublicarOfertaView: React.FC<PublicarOfertaViewProps> = ({ onNaviga
       setErrorMessage('Ingresa una cantidad y un precio mayores que cero.');
       return;
     }
+    if (expirationDate < today() || expirationDate < availableDate) {
+      setErrorMessage('La fecha de caducidad debe ser igual o posterior a la fecha de disponibilidad y no puede estar vencida.');
+      return;
+    }
 
     setIsPublishing(true);
     try {
-      const response = await lambdaPublishOffer({
+      const offerData = {
         cropName,
         quantity: quantityValue,
         unit,
         expectedPriceKg: priceValue,
-        availableDate
-      });
+        availableDate,
+        expirationDate,
+        productImageUrl: productImageUrl.trim() || undefined,
+        farmerName,
+        farmerPhone,
+        additionalPhone: additionalPhone.trim() || undefined,
+        location: farmerLocation
+      };
+      const response = offerToEdit
+        ? await updateOffer(offerToEdit.id, offerData)
+        : await lambdaPublishOffer(offerData);
 
-      if (response.statusCode !== 201) {
-        throw new Error('No se pudo publicar la cosecha.');
+      if (response.statusCode !== (offerToEdit ? 200 : 201)) {
+        throw new Error(offerToEdit ? 'No se pudo actualizar la oferta.' : 'No se pudo publicar la cosecha.');
       }
 
-      window.alert('¡Tu cosecha se publicó correctamente! Ahora verás las ofertas disponibles.');
+      window.alert(offerToEdit ? 'Oferta actualizada correctamente.' : '¡Tu cosecha se publicó correctamente!');
+      onOfferSaved?.();
       onNavigate('marketplace');
     } catch (error: unknown) {
       console.error('Error publishing marketplace offer:', error);
@@ -64,7 +187,9 @@ export const PublicarOfertaView: React.FC<PublicarOfertaViewProps> = ({ onNaviga
     <section className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 pb-28 pt-20 md:max-w-xl">
       <header className="space-y-2">
         <p className="text-sm font-bold uppercase tracking-wide text-[#28852e]">Marketplace</p>
-        <h1 className="text-2xl font-extrabold text-[#161d17]">Publica tu cosecha</h1>
+        <h1 className="text-2xl font-extrabold text-[#161d17]">
+          {offerToEdit ? 'Editar oferta' : 'Publica tu cosecha'}
+        </h1>
         <p className="text-base text-[#596557]">
           Comparte los detalles de tu producto para que los compradores puedan encontrarte.
         </p>
@@ -128,6 +253,64 @@ export const PublicarOfertaView: React.FC<PublicarOfertaViewProps> = ({ onNaviga
             placeholder="Ej. 1.50"
             className="min-h-12 w-full rounded-xl border border-[#cbd6c8] bg-[#fbfdf9] px-4 text-base outline-none focus:border-[#28852e] focus:ring-2 focus:ring-[#28852e]/20"
           />
+          <div className="rounded-xl border border-[#cfe3cb] bg-[#f4fcf2] p-4">
+            <p className="text-sm font-bold text-[#206c25]">
+              Referencia del mercado (otros agricultores):
+            </p>
+            {isLoadingMarketReference || isLoadingProfile ? (
+              <p className="mt-2 text-sm text-[#596557]">Cargando precios de referencia...</p>
+            ) : marketReferenceError ? (
+              <p role="alert" className="mt-2 text-sm text-red-800">{marketReferenceError}</p>
+            ) : marketPriceStats ? (
+              <dl className="mt-2 grid grid-cols-3 gap-2 text-sm">
+                <div>
+                  <dt className="text-[#6f7a6b]">Mín</dt>
+                  <dd className="font-bold text-[#161d17]">
+                    S/ {marketPriceStats.min.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[#6f7a6b]">Prom</dt>
+                  <dd className="font-bold text-[#161d17]">
+                    S/ {marketPriceStats.average.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[#6f7a6b]">Máx</dt>
+                  <dd className="font-bold text-[#161d17]">
+                    S/ {marketPriceStats.max.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </dd>
+                </div>
+              </dl>
+            ) : (
+              <p className="mt-2 text-sm text-[#596557]">
+                Aún no hay ofertas de este producto en el mercado
+              </p>
+            )}
+          </div>
+        </label>
+
+        <label className="block space-y-2">
+          <span className="text-base font-bold">URL de la foto del producto (opcional)</span>
+          <input
+            type="url"
+            value={productImageUrl}
+            onChange={(event) => setProductImageUrl(event.target.value)}
+            placeholder="https://ejemplo.com/foto.jpg"
+            className="min-h-12 w-full rounded-xl border border-[#cbd6c8] bg-[#fbfdf9] px-4 text-base outline-none focus:border-[#28852e] focus:ring-2 focus:ring-[#28852e]/20"
+          />
+        </label>
+
+        <label className="block space-y-2">
+          <span className="text-base font-bold">Número adicional de contacto (opcional)</span>
+          <input
+            type="tel"
+            autoComplete="tel"
+            value={additionalPhone}
+            onChange={(event) => setAdditionalPhone(event.target.value)}
+            placeholder="+51 987 654 321"
+            className="min-h-12 w-full rounded-xl border border-[#cbd6c8] bg-[#fbfdf9] px-4 text-base outline-none focus:border-[#28852e] focus:ring-2 focus:ring-[#28852e]/20"
+          />
         </label>
 
         <label className="block space-y-2">
@@ -135,9 +318,21 @@ export const PublicarOfertaView: React.FC<PublicarOfertaViewProps> = ({ onNaviga
           <input
             type="date"
             required
-            min={tomorrow()}
+            min={offerToEdit ? today() : tomorrow()}
             value={availableDate}
             onChange={(event) => setAvailableDate(event.target.value)}
+            className="min-h-12 w-full rounded-xl border border-[#cbd6c8] bg-[#fbfdf9] px-4 text-base outline-none focus:border-[#28852e] focus:ring-2 focus:ring-[#28852e]/20"
+          />
+        </label>
+
+        <label className="block space-y-2">
+          <span className="text-base font-bold">Fecha de caducidad de la oferta</span>
+          <input
+            type="date"
+            required
+            min={availableDate > today() ? availableDate : today()}
+            value={expirationDate}
+            onChange={(event) => setExpirationDate(event.target.value)}
             className="min-h-12 w-full rounded-xl border border-[#cbd6c8] bg-[#fbfdf9] px-4 text-base outline-none focus:border-[#28852e] focus:ring-2 focus:ring-[#28852e]/20"
           />
         </label>
@@ -150,21 +345,18 @@ export const PublicarOfertaView: React.FC<PublicarOfertaViewProps> = ({ onNaviga
 
         <button
           type="submit"
-          disabled={isPublishing}
+          disabled={isPublishing || isLoadingProfile}
           className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#28852e] px-5 text-base font-bold text-white transition-colors hover:bg-[#206c25] disabled:cursor-not-allowed disabled:opacity-60"
         >
           <span className="material-symbols-outlined text-xl">publish</span>
-          {isPublishing ? 'Publicando...' : 'Publicar Cosecha'}
+          {isLoadingProfile
+            ? 'Cargando perfil...'
+            : isPublishing
+              ? offerToEdit ? 'Guardando...' : 'Publicando...'
+              : offerToEdit ? 'Guardar cambios' : 'Publicar Cosecha'}
         </button>
       </form>
 
-      <button
-        type="button"
-        onClick={() => onNavigate('marketplace')}
-        className="min-h-12 rounded-xl border border-[#28852e] px-5 text-base font-bold text-[#206c25] transition-colors hover:bg-[#28852e]/5"
-      >
-        Ver ofertas disponibles
-      </button>
     </section>
   );
 };

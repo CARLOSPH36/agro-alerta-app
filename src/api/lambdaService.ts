@@ -1,10 +1,15 @@
 
-import { Product, LambdaResponse, HistoricalDataSet, AlertNotification, MarketplaceOffer } from '../types';
+import { AdminUser, Product, LambdaResponse, HistoricalDataSet, AlertNotification, MarketplaceOffer } from '../types';
 import { INITIAL_PRODUCTS, HISTORICAL_PAPA_AMARILLA, MOCK_ALERT } from '../data/mockData';
 
 // Simulated AWS DynamoDB / In-Memory State for Serverless Backend
 let memoryProducts: Product[] = [...INITIAL_PRODUCTS];
 let registeredEmails = new Set<string>(['carlos@alertaagro.pe', 'admin@minagri.gob.pe', 'juan.quispe@vallemantaro.pe']);
+let memoryUsers: AdminUser[] = [
+  { id: 'usr-carlos', name: 'Carlos Paredes', email: 'carlos@alertaagro.pe', role: 'Agricultor', isActive: true },
+  { id: 'usr-admin', name: 'Administrador MINAGRI', email: 'admin@minagri.gob.pe', role: 'Administrador', isActive: true },
+  { id: 'usr-juan', name: 'Juan Quispe', email: 'juan.quispe@vallemantaro.pe', role: 'Comprador', isActive: true }
+];
 
 // Initial mock marketplace offers
 let memoryOffers: MarketplaceOffer[] = [
@@ -15,6 +20,9 @@ let memoryOffers: MarketplaceOffer[] = [
     unit: 'Kg',
     expectedPriceKg: 1.25,
     availableDate: '2026-11-20',
+    expirationDate: '2026-12-20',
+    status: 'Disponible',
+    productImageUrl: 'https://images.unsplash.com/photo-1518977676601-b53f82aba655?w=800&auto=format&fit=crop&q=80',
     farmerName: 'Juan Quispe',
     farmerPhone: '+51 987 654 321',
     location: 'Huancayo, Junín',
@@ -27,6 +35,9 @@ let memoryOffers: MarketplaceOffer[] = [
     unit: 'Toneladas',
     expectedPriceKg: 2.10,
     availableDate: '2026-11-25',
+    expirationDate: '2026-12-25',
+    status: 'Disponible',
+    productImageUrl: 'https://images.unsplash.com/photo-1551754655-cd27e38d2076?w=800&auto=format&fit=crop&q=80',
     farmerName: 'María Condori',
     farmerPhone: '+51 954 123 789',
     location: 'Urubamba, Cusco',
@@ -39,12 +50,25 @@ let memoryOffers: MarketplaceOffer[] = [
     unit: 'Kg',
     expectedPriceKg: 5.50,
     availableDate: '2026-11-18',
+    expirationDate: '2026-12-18',
+    status: 'Disponible',
     farmerName: 'Carlos Paredes',
     farmerPhone: '+51 912 345 678',
     location: 'Ica, Ica',
     createdAt: '2026-11-03'
   }
 ];
+
+const isIsoDate = (value: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsedDate = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(parsedDate.getTime()) && parsedDate.toISOString().slice(0, 10) === value;
+};
+
+const getLocalDateIso = () => {
+  const date = new Date();
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+};
 
 export interface LambdaLogEntry {
   id: string;
@@ -85,7 +109,17 @@ function createLambdaMeta(functionName: string, durationMs: number) {
 
 type MarketplaceOfferInput = Pick<
   MarketplaceOffer,
-  'cropName' | 'quantity' | 'unit' | 'expectedPriceKg' | 'availableDate'
+  | 'cropName'
+  | 'quantity'
+  | 'unit'
+  | 'expectedPriceKg'
+  | 'availableDate'
+  | 'expirationDate'
+  | 'productImageUrl'
+  | 'farmerName'
+  | 'farmerPhone'
+  | 'additionalPhone'
+  | 'location'
 >;
 
 export async function lambdaGetOffers(): Promise<LambdaResponse<MarketplaceOffer[]>> {
@@ -96,8 +130,101 @@ export async function lambdaGetOffers(): Promise<LambdaResponse<MarketplaceOffer
   return {
     statusCode: 200,
     headers: { 'Content-Type': 'application/json' },
-    body: memoryOffers.map((offer) => ({ ...offer })),
+    body: memoryOffers
+      .filter((offer) =>
+        offer.status === 'Disponible' &&
+        isIsoDate(offer.expirationDate) &&
+        offer.expirationDate >= getLocalDateIso()
+      )
+      .map((offer) => ({ ...offer })),
     lambdaMeta: createLambdaMeta('fn_GetMarketplaceOffers', duration)
+  };
+}
+
+export async function lambdaGetAllOffers(): Promise<LambdaResponse<MarketplaceOffer[]>> {
+  const start = performance.now();
+  await new Promise((resolve) => setTimeout(resolve, 220));
+  const duration = Math.round(performance.now() - start);
+
+  return {
+    statusCode: 200,
+    headers: { 'Content-Type': 'application/json' },
+    body: memoryOffers.map((offer) => ({ ...offer })),
+    lambdaMeta: createLambdaMeta('fn_AdminGetAllMarketplaceOffers', duration)
+  };
+}
+
+export async function lambdaDeleteOffer(offerId: string): Promise<LambdaResponse<{ deletedId: string }>> {
+  const start = performance.now();
+  await new Promise((resolve) => setTimeout(resolve, 220));
+  const duration = Math.round(performance.now() - start);
+  const offerIndex = memoryOffers.findIndex((offer) => offer.id === offerId);
+
+  if (offerIndex === -1) {
+    throw new Error('No se encontró la oferta que intentas eliminar.');
+  }
+
+  memoryOffers.splice(offerIndex, 1);
+  return {
+    statusCode: 200,
+    headers: { 'Content-Type': 'application/json' },
+    body: { deletedId: offerId },
+    lambdaMeta: createLambdaMeta('fn_AdminDeleteMarketplaceOffer', duration)
+  };
+}
+
+export async function lambdaGetAllUsers(): Promise<LambdaResponse<AdminUser[]>> {
+  const start = performance.now();
+  await new Promise((resolve) => setTimeout(resolve, 220));
+  const duration = Math.round(performance.now() - start);
+
+  return {
+    statusCode: 200,
+    headers: { 'Content-Type': 'application/json' },
+    body: memoryUsers.map((user) => ({ ...user })),
+    lambdaMeta: createLambdaMeta('fn_AdminGetAllUsers', duration)
+  };
+}
+
+export async function lambdaUpdateUserStatus(
+  userId: string,
+  isActive: boolean
+): Promise<LambdaResponse<AdminUser>> {
+  const start = performance.now();
+  await new Promise((resolve) => setTimeout(resolve, 220));
+  const duration = Math.round(performance.now() - start);
+  const userIndex = memoryUsers.findIndex((user) => user.id === userId);
+
+  if (userIndex === -1) {
+    throw new Error('No se encontró el usuario que intentas actualizar.');
+  }
+
+  const updatedUser = { ...memoryUsers[userIndex], isActive };
+  memoryUsers[userIndex] = updatedUser;
+
+  return {
+    statusCode: 200,
+    headers: { 'Content-Type': 'application/json' },
+    body: { ...updatedUser },
+    lambdaMeta: createLambdaMeta('fn_AdminUpdateUserStatus', duration)
+  };
+}
+
+export async function lambdaGetFarmerOffers(
+  farmerPhone: string
+): Promise<LambdaResponse<MarketplaceOffer[]>> {
+  const start = performance.now();
+  await new Promise((resolve) => setTimeout(resolve, 180));
+  const duration = Math.round(performance.now() - start);
+  const normalizedPhone = farmerPhone.replace(/\D/g, '');
+
+  return {
+    statusCode: 200,
+    headers: { 'Content-Type': 'application/json' },
+    body: memoryOffers
+      .filter((offer) => offer.farmerPhone.replace(/\D/g, '') === normalizedPhone)
+      .map((offer) => ({ ...offer })),
+    lambdaMeta: createLambdaMeta('fn_GetFarmerMarketplaceOffers', duration)
   };
 }
 
@@ -115,17 +242,18 @@ export async function lambdaPublishOffer(
     !Number.isFinite(input.expectedPriceKg) ||
     input.expectedPriceKg <= 0 ||
     !['Kg', 'Toneladas'].includes(input.unit) ||
-    Number.isNaN(Date.parse(input.availableDate))
+    !isIsoDate(input.availableDate) ||
+    !isIsoDate(input.expirationDate) ||
+    input.expirationDate < getLocalDateIso() ||
+    input.expirationDate < input.availableDate
   ) {
     throw new Error('Los datos de la oferta no son válidos.');
   }
 
   const offer: MarketplaceOffer = {
     ...input,
+    status: 'Disponible',
     id: `off-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    farmerName: 'Agricultor de Alerta Agro',
-    farmerPhone: '+51 900 000 000',
-    location: 'Perú',
     createdAt: new Date().toISOString().slice(0, 10)
   };
   memoryOffers.unshift(offer);
@@ -135,6 +263,63 @@ export async function lambdaPublishOffer(
     headers: { 'Content-Type': 'application/json' },
     body: { ...offer },
     lambdaMeta: createLambdaMeta('fn_PublishMarketplaceOffer', duration)
+  };
+}
+
+type MarketplaceOfferUpdate = Partial<
+  Pick<
+    MarketplaceOffer,
+    | 'cropName'
+    | 'quantity'
+    | 'unit'
+    | 'expectedPriceKg'
+    | 'availableDate'
+    | 'expirationDate'
+    | 'status'
+    | 'productImageUrl'
+    | 'farmerName'
+    | 'farmerPhone'
+    | 'additionalPhone'
+    | 'location'
+  >
+>;
+
+export async function updateOffer(
+  offerId: string,
+  updatedData: MarketplaceOfferUpdate
+): Promise<LambdaResponse<MarketplaceOffer>> {
+  const start = performance.now();
+  await new Promise((resolve) => setTimeout(resolve, 220));
+  const duration = Math.round(performance.now() - start);
+  const offerIndex = memoryOffers.findIndex((offer) => offer.id === offerId);
+
+  if (offerIndex === -1) {
+    throw new Error('No se encontró la oferta que intentas actualizar.');
+  }
+
+  const updatedOffer = { ...memoryOffers[offerIndex], ...updatedData };
+  if (
+    !updatedOffer.cropName.trim() ||
+    !Number.isFinite(updatedOffer.quantity) ||
+    updatedOffer.quantity <= 0 ||
+    !Number.isFinite(updatedOffer.expectedPriceKg) ||
+    updatedOffer.expectedPriceKg <= 0 ||
+    !['Kg', 'Toneladas'].includes(updatedOffer.unit) ||
+    !isIsoDate(updatedOffer.availableDate) ||
+    !isIsoDate(updatedOffer.expirationDate) ||
+    updatedOffer.expirationDate < updatedOffer.availableDate ||
+    !['Disponible', 'Vendido'].includes(updatedOffer.status)
+  ) {
+    throw new Error('Los datos de la oferta no son válidos.');
+  }
+
+  memoryOffers[offerIndex] = updatedOffer;
+
+  return {
+    statusCode: 200,
+    headers: { 'Content-Type': 'application/json' },
+    body: { ...updatedOffer },
+    lambdaMeta: createLambdaMeta('fn_UpdateMarketplaceOffer', duration)
   };
 }
 
@@ -171,6 +356,10 @@ export async function lambdaUpdateProductPrice(
   const start = performance.now();
   await new Promise((resolve) => setTimeout(resolve, 340));
   const duration = Math.round(performance.now() - start);
+
+  if (!Number.isFinite(newPrice) || newPrice <= 0) {
+    throw new Error('El precio debe ser un número válido mayor que cero.');
+  }
 
   const idx = memoryProducts.findIndex((p) => p.id === productId);
   if (idx === -1) {

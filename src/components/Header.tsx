@@ -8,7 +8,7 @@ interface HeaderProps {
   onSignOut: () => void;
   isAdmin: boolean;
   isAuthenticated: boolean;
-  userRole: 'Agricultor' | 'Comprador' | null;
+  userRole: 'Agricultor' | 'Comprador' | 'Administrador' | null;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -26,7 +26,7 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Brand / Logo */}
         <div 
           className="flex items-center gap-2 cursor-pointer select-none"
-          onClick={() => onNavigate('dashboard')}
+          onClick={() => onNavigate(userRole === 'Administrador' ? 'adminDashboard' : 'dashboard')}
         >
           {(activeScreen === 'history' || activeScreen === 'calculator') && (
             <button 
@@ -69,7 +69,12 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={onToggleAdmin}
-            title={isAdmin ? `Cambiar a vista ${userRole ?? 'Agricultor'}` : "Acceso Administrador (CU-13 y CU-14)"}
+            title={userRole === 'Administrador'
+              ? 'Panel de Administración'
+              : isAdmin
+                ? `Cambiar a vista ${userRole ?? 'Cargando...'}`
+                : 'Acceso Administrador (CU-13 y CU-14)'}
+            disabled={userRole === null}
             className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition-all shadow-sm ${
               isAdmin 
                 ? 'bg-[#ba1a1a] text-white hover:bg-[#93000a]' 
@@ -79,14 +84,20 @@ export const Header: React.FC<HeaderProps> = ({
             <span className="material-symbols-outlined text-[15px]">
               {isAdmin ? 'admin_panel_settings' : 'badge'}
             </span>
-            <span>{isAdmin ? 'Admin MINAGRI' : userRole ?? 'Agricultor'}</span>
+            <span>
+              {userRole === 'Administrador'
+                ? userRole
+                : isAdmin
+                  ? 'Admin MINAGRI'
+                  : userRole ?? 'Cargando...'}
+            </span>
           </button>
 
           {/* User Profile Avatar (Discrete Access to Admin or User) */}
           <button
             type="button"
-            onClick={onToggleAdmin}
-            title="Perfil de Usuario / Modo Administrador"
+            onClick={() => onNavigate('profile')}
+            title="Perfil de Usuario"
             className="w-8 h-8 rounded-full bg-[#006b17] text-white flex items-center justify-center hover:opacity-90 active:scale-95 transition-all shadow-sm relative"
           >
             <span className="material-symbols-outlined text-[18px]">person</span>

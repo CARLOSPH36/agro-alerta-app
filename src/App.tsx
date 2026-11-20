@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { fetchUserAttributes, getCurrentUser, signOut } from 'aws-amplify/auth';
-import { Product, ActiveScreen } from './types';
+import { Product, ActiveScreen, MarketplaceOffer, UserRole } from './types';
 import { INITIAL_PRODUCTS } from './data/mockData';
 import { lambdaGetProducts } from './api/lambdaService';
 import { Header } from './components/Header';
@@ -14,8 +14,8 @@ import { IncomeCalculatorView } from './components/IncomeCalculatorView';
 import { AuthModals } from './components/AuthModals';
 import { PublicarOfertaView } from './components/PublicarOfertaView';
 import { OfertasMarketplaceView } from './components/OfertasMarketplaceView';
-
-type UserRole = 'Agricultor' | 'Comprador';
+import { ProfileView } from './components/ProfileView';
+import { AdminDashboardView } from './components/AdminDashboardView';
 
 const parseUserRole = (value: string | undefined): UserRole | null => {
   switch (value?.trim().toLowerCase()) {
@@ -23,18 +23,22 @@ const parseUserRole = (value: string | undefined): UserRole | null => {
       return 'Agricultor';
     case 'comprador':
       return 'Comprador';
+    case 'administrador':
+      return 'Administrador';
     default:
       return null;
   }
 };
 
 export default function App() {
-  // Screen state - default to 'dashboard' ("Mis Precios") as explicitly requested
+  // Keep the content hidden until Cognito resolves the user's role.
   const [activeScreen, setActiveScreen] = useState<ActiveScreen>('dashboard');
   const [isAdminMode, setIsAdminMode] = useState<boolean>(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [userRole, setUserRole] = useState<UserRole | null>(null);
+  const [isRoleLoaded, setIsRoleLoaded] = useState<boolean>(false);
+  const [offerToEdit, setOfferToEdit] = useState<MarketplaceOffer | null>(null);
 
   const fetchRole = async () => {
     try {
@@ -44,6 +48,7 @@ export default function App() {
 
       if (role) {
         setUserRole(role);
+        setActiveScreen(role === 'Administrador' ? 'adminDashboard' : 'dashboard');
       } else {
         setUserRole(null);
         console.error('The authenticated Cognito user has no valid custom:role attribute:', rawRole);
@@ -51,11 +56,14 @@ export default function App() {
     } catch (error: unknown) {
       setUserRole(null);
       console.error('Error fetching the Cognito user role:', error);
+    } finally {
+      setIsRoleLoaded(true);
     }
   };
 
   const handleAuthenticated = () => {
     setIsAuthenticated(true);
+    setIsRoleLoaded(false);
     void fetchRole();
   };
 
@@ -73,6 +81,7 @@ export default function App() {
         if (isMounted) {
           setIsAuthenticated(false);
           setUserRole(null);
+          setIsRoleLoaded(true);
         }
         if (!(error instanceof Error) || error.name !== 'UserUnAuthenticatedException') {
           console.error('Error checking the current Cognito user:', error);
@@ -116,6 +125,12 @@ export default function App() {
 
   // Switch between farmer and admin modes
   const handleToggleAdmin = () => {
+    if (userRole === 'Administrador') {
+      setIsAdminMode(false);
+      setActiveScreen('adminDashboard');
+      return;
+    }
+
     if (isAdminMode) {
       setIsAdminMode(false);
       setActiveScreen('dashboard');
@@ -126,12 +141,25 @@ export default function App() {
   };
 
   const handleNavigate = (screen: ActiveScreen) => {
+    const destination = userRole === 'Administrador' && screen === 'dashboard'
+      ? 'adminDashboard'
+      : screen;
+    if (screen !== 'publish-offer') {
+      setOfferToEdit(null);
+    }
     if (screen === 'admin') {
       setIsAdminMode(true);
     } else {
       setIsAdminMode(false);
     }
-    setActiveScreen(screen);
+    setActiveScreen(destination);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleEditOffer = (offer: MarketplaceOffer) => {
+    setOfferToEdit(offer);
+    setIsAdminMode(false);
+    setActiveScreen('publish-offer');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -169,14 +197,28 @@ export default function App() {
         onNavigate={handleNavigate}
         onToggleAdmin={handleToggleAdmin}
         onSignOut={handleSignOut}
-        isAdmin={isAdminMode}
+        isAdmin={isAdminMode || userRole === 'Administrador'}
         isAuthenticated={isAuthenticated}
         userRole={userRole}
       />
 
       {/* Main Content View Container */}
       <main className="flex-1 w-full">
-        {activeScreen === 'dashboard' && (
+        {!isRoleLoaded && (
+          <div className="mx-auto flex min-h-[70vh] max-w-md items-center justify-center px-6 pt-20 text-center">
+            <p role="status" className="text-base font-semibold text-[#596557]">Cargando tu perfil...</p>
+          </div>
+        )}
+
+        {isRoleLoaded && userRole === null && (
+          <div className="mx-auto flex min-h-[70vh] max-w-md items-center justify-center px-6 pt-20 text-center">
+            <p role="alert" className="text-base font-semibold text-red-800">
+              No se pudo obtener un rol válido para tu cuenta. Cierra sesión e inténtalo de nuevo.
+            </p>
+          </div>
+        )}
+
+        {isRoleLoaded && userRole !== null && activeScreen === 'dashboard' && (
           <FarmerDashboard
             products={products}
             activeProduct={activeProduct}
@@ -186,14 +228,14 @@ export default function App() {
           />
         )}
 
-        {activeScreen === 'history' && (
+        {isRoleLoaded && activeScreen === 'history' && (
           <PriceHistory
             product={activeProduct}
             onNavigate={handleNavigate}
           />
         )}
 
-        {activeScreen === 'calculator' && (
+        {isRoleLoaded && activeScreen === 'calculator' && (
           <IncomeCalculatorView
             products={products}
             product={activeProduct}
@@ -202,7 +244,7 @@ export default function App() {
           />
         )}
 
-        {activeScreen === 'catalog' && (
+        {isRoleLoaded && activeScreen === 'catalog' && (
           <ProductCatalog
             products={products}
             onToggleProductSelection={handleToggleProductSelection}
@@ -223,15 +265,41 @@ export default function App() {
           />
         )}
 
-        {activeScreen === 'alerts' && (
+        {isRoleLoaded && userRole === 'Administrador' && [
+          'adminDashboard',
+          'adminUsers',
+          'adminProducts',
+          'adminOffers'
+        ].includes(activeScreen) && (
+          <AdminDashboardView
+            activeScreen={activeScreen}
+            products={products}
+            onProductsUpdated={(updated) => {
+              setProducts(updated);
+              const curr = updated.find((p) => p.id === activeProduct.id);
+              if (curr) setActiveProduct(curr);
+            }}
+            onNavigate={handleNavigate}
+          />
+        )}
+
+        {isRoleLoaded && activeScreen === 'alerts' && (
           <AlertNotificationView onNavigate={handleNavigate} />
         )}
 
-        {activeScreen === 'publish-offer' && (
-          <PublicarOfertaView onNavigate={handleNavigate} />
+        {isRoleLoaded && activeScreen === 'publish-offer' && (
+          <PublicarOfertaView
+            onNavigate={handleNavigate}
+            offerToEdit={offerToEdit}
+            onOfferSaved={() => setOfferToEdit(null)}
+          />
         )}
 
-        {activeScreen === 'marketplace' && <OfertasMarketplaceView />}
+        {isRoleLoaded && activeScreen === 'marketplace' && (
+          <OfertasMarketplaceView userRole={userRole} onEditOffer={handleEditOffer} />
+        )}
+
+        {isRoleLoaded && activeScreen === 'profile' && <ProfileView onNavigate={handleNavigate} />}
       </main>
 
       {/* Modal de Registro y Autenticación (para probar CU de registro/login) */}
@@ -242,12 +310,14 @@ export default function App() {
       />
 
       {/* Fixed Bottom Navigation */}
-      <BottomNav
-        activeScreen={activeScreen}
-        onNavigate={handleNavigate}
-        unreadAlertsCount={1}
-        userRole={userRole}
-      />
+      {isRoleLoaded && userRole !== null && (
+        <BottomNav
+          activeScreen={activeScreen}
+          onNavigate={handleNavigate}
+          unreadAlertsCount={1}
+          userRole={userRole}
+        />
+      )}
     </div>
   );
 }
