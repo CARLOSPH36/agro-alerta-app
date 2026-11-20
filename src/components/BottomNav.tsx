@@ -59,9 +59,6 @@ export const BottomNav: React.FC<BottomNavProps> = ({
 
   return (
     <nav className="fixed bottom-0 inset-x-0 z-40 pb-safe bg-[#f4fcf2]/95 backdrop-blur-xl border-t border-[#dde5db] shadow-[0_-2px_12px_rgba(0,0,0,0.05)]">
-      <div style={{ position: 'fixed', top: 0, background: 'red', color: 'white', zIndex: 9999 }}>
-        Rol actual: {String(userRole)}
-      </div>
       <div className="max-w-md md:max-w-xl mx-auto flex justify-around items-center h-16 px-4">
         {/* Inicio */}
         <button

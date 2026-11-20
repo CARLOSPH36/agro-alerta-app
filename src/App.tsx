@@ -39,12 +39,10 @@ export default function App() {
   const fetchRole = async () => {
     try {
       const attributes = await fetchUserAttributes();
-      console.log('ATRIBUTOS DE COGNITO:', attributes);
       const rawRole = attributes['custom:role'];
       const role = parseUserRole(rawRole);
 
       if (role) {
-        console.log("Actualizando estado userRole a:", role);
         setUserRole(role);
       } else {
         setUserRole(null);
