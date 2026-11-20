@@ -4,17 +4,15 @@ import { ActiveScreen } from '../types';
 interface HeaderProps {
   activeScreen: ActiveScreen;
   onNavigate: (screen: ActiveScreen) => void;
-  onToggleAdmin: () => void;
   onSignOut: () => void;
   isAdmin: boolean;
   isAuthenticated: boolean;
-  userRole: 'Agricultor' | 'Comprador' | 'Administrador' | null;
+  readonly userRole: 'Agricultor' | 'Comprador' | 'Administrador' | null;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   activeScreen,
   onNavigate,
-  onToggleAdmin,
   onSignOut,
   isAdmin,
   isAuthenticated,
@@ -63,22 +61,14 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         </div>
 
-        {/* Right Controls: Mode Badge & User Profile (Admin Toggle) */}
+        {/* Right Controls: Read-only Role Badge & User Profile */}
         <div className="flex items-center gap-2">
-          {/* Admin Switcher indicator pill */}
-          <button
-            type="button"
-            onClick={onToggleAdmin}
-            title={userRole === 'Administrador'
-              ? 'Panel de Administración'
-              : isAdmin
-                ? `Cambiar a vista ${userRole ?? 'Cargando...'}`
-                : 'Acceso Administrador (CU-13 y CU-14)'}
-            disabled={userRole === null}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition-all shadow-sm ${
+          <span
+            title="Rol de la cuenta"
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold shadow-sm ${
               isAdmin 
-                ? 'bg-[#ba1a1a] text-white hover:bg-[#93000a]' 
-                : 'bg-[#e8f0e6] text-[#206c25] hover:bg-[#a5f69d]/50'
+                ? 'bg-[#ba1a1a] text-white'
+                : 'bg-[#e8f0e6] text-[#206c25]'
             }`}
           >
             <span className="material-symbols-outlined text-[15px]">
@@ -91,7 +81,7 @@ export const Header: React.FC<HeaderProps> = ({
                   ? 'Admin MINAGRI'
                   : userRole ?? 'Cargando...'}
             </span>
-          </button>
+          </span>
 
           {/* User Profile Avatar (Discrete Access to Admin or User) */}
           <button

@@ -33,7 +33,6 @@ const parseUserRole = (value: string | undefined): UserRole | null => {
 export default function App() {
   // Keep the content hidden until Cognito resolves the user's role.
   const [activeScreen, setActiveScreen] = useState<ActiveScreen>('dashboard');
-  const [isAdminMode, setIsAdminMode] = useState<boolean>(false);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [userRole, setUserRole] = useState<UserRole | null>(null);
   const [isRoleLoaded, setIsRoleLoaded] = useState<boolean>(false);
@@ -122,34 +121,20 @@ export default function App() {
     );
   };
 
-  // Switch between farmer and admin modes
-  const handleToggleAdmin = () => {
-    if (userRole === 'Administrador') {
-      setIsAdminMode(false);
-      setActiveScreen('adminDashboard');
-      return;
-    }
-
-    if (isAdminMode) {
-      setIsAdminMode(false);
-      setActiveScreen('dashboard');
-    } else {
-      setIsAdminMode(true);
-      setActiveScreen('admin');
-    }
-  };
-
   const handleNavigate = (screen: ActiveScreen) => {
-    const destination = userRole === 'Administrador' && screen === 'dashboard'
-      ? 'adminDashboard'
-      : screen;
+    const isAdminDestination = screen === 'admin' ||
+      screen === 'adminDashboard' ||
+      screen === 'adminUsers' ||
+      screen === 'adminProducts' ||
+      screen === 'adminOffers' ||
+      screen === 'adminTip';
+    const destination = isAdminDestination && userRole !== 'Administrador'
+      ? 'dashboard'
+      : userRole === 'Administrador' && screen === 'dashboard'
+        ? 'adminDashboard'
+        : screen;
     if (screen !== 'publish-offer') {
       setOfferToEdit(null);
-    }
-    if (screen === 'admin') {
-      setIsAdminMode(true);
-    } else {
-      setIsAdminMode(false);
     }
     setActiveScreen(destination);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -157,7 +142,6 @@ export default function App() {
 
   const handleEditOffer = (offer: MarketplaceOffer) => {
     setOfferToEdit(offer);
-    setIsAdminMode(false);
     setActiveScreen('publish-offer');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -167,7 +151,6 @@ export default function App() {
       await signOut();
       setIsAuthenticated(false);
       setUserRole(null);
-      setIsAdminMode(false);
       setActiveScreen('dashboard');
     } catch (error: unknown) {
       console.error('Error signing out the Cognito user:', error);
@@ -194,9 +177,8 @@ export default function App() {
       <Header
         activeScreen={activeScreen}
         onNavigate={handleNavigate}
-        onToggleAdmin={handleToggleAdmin}
         onSignOut={handleSignOut}
-        isAdmin={isAdminMode || userRole === 'Administrador'}
+        isAdmin={userRole === 'Administrador'}
         isAuthenticated={isAuthenticated}
         userRole={userRole}
       />
@@ -250,7 +232,7 @@ export default function App() {
           />
         )}
 
-        {activeScreen === 'admin' && (
+        {isRoleLoaded && userRole === 'Administrador' && activeScreen === 'admin' && (
           <AdminCatalogView
             products={products}
             onProductsUpdated={(updated) => {
