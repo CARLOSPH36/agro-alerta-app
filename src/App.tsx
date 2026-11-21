@@ -38,7 +38,7 @@ export default function App() {
   const [isRoleLoaded, setIsRoleLoaded] = useState<boolean>(false);
   const [offerToEdit, setOfferToEdit] = useState<MarketplaceOffer | null>(null);
 
-  const fetchRole = async () => {
+  const fetchRole = async (initialScreen: ActiveScreen = 'dashboard') => {
     try {
       const attributes = await fetchUserAttributes();
       const rawRole = attributes['custom:role'];
@@ -46,7 +46,7 @@ export default function App() {
 
       if (role) {
         setUserRole(role);
-        setActiveScreen(role === 'Administrador' ? 'adminDashboard' : 'dashboard');
+        setActiveScreen(role === 'Administrador' ? 'adminDashboard' : initialScreen);
       } else {
         setUserRole(null);
         console.error('The authenticated Cognito user has no valid custom:role attribute:', rawRole);
@@ -59,10 +59,10 @@ export default function App() {
     }
   };
 
-  const handleAuthenticated = () => {
+  const handleAuthenticated = (initialScreen: ActiveScreen = 'dashboard') => {
     setIsAuthenticated(true);
     setIsRoleLoaded(false);
-    void fetchRole();
+    void fetchRole(initialScreen);
   };
 
   useEffect(() => {

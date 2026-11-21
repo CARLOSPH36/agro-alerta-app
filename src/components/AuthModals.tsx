@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { confirmSignUp, signIn, signUp } from 'aws-amplify/auth';
+import { ActiveScreen } from '../types';
 
 interface AuthModalsProps {
   isOpen: boolean;
   onClose: () => void;
-  onAuthenticated: () => void;
+  onAuthenticated: (initialScreen?: ActiveScreen) => void;
 }
 
 type AuthMode = 'signIn' | 'signUp';
@@ -40,7 +41,9 @@ export const AuthModals: React.FC<AuthModalsProps> = ({
   const [fullName, setFullName] = useState('');
   const [role, setRole] = useState('Agricultor');
   const [email, setEmail] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
   const [password, setPassword] = useState('');
+  const [isNewRegistration, setIsNewRegistration] = useState(false);
   const [confirmationCode, setConfirmationCode] = useState('');
   const [needsConfirmation, setNeedsConfirmation] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -53,6 +56,10 @@ export const AuthModals: React.FC<AuthModalsProps> = ({
     event.preventDefault();
     setErrorMessage('');
     setNoticeMessage('');
+    if (!needsConfirmation && mode === 'signUp' && !/^9\d{8}$/.test(phoneNumber)) {
+      setErrorMessage('Ingresa un número de celular válido de 9 dígitos que empiece con 9.');
+      return;
+    }
     setIsLoading(true);
 
     try {
@@ -76,10 +83,12 @@ export const AuthModals: React.FC<AuthModalsProps> = ({
             userAttributes: {
               email: email.trim(),
               name: fullName.trim(),
+              phone_number: '+51' + phoneNumber,
               'custom:role': role
             }
           }
         });
+        setIsNewRegistration(true);
 
         if (result.nextStep.signUpStep === 'CONFIRM_SIGN_UP') {
           setNeedsConfirmation(true);
@@ -97,7 +106,7 @@ export const AuthModals: React.FC<AuthModalsProps> = ({
       });
 
       if (result.isSignedIn) {
-        onAuthenticated();
+        onAuthenticated(isNewRegistration ? 'catalog' : undefined);
         onClose();
         return;
       }
@@ -204,6 +213,23 @@ export const AuthModals: React.FC<AuthModalsProps> = ({
                   <option value="Agricultor">Agricultor</option>
                   <option value="Comprador">Comprador</option>
                 </select>
+              </div>
+              <div className="flex flex-col gap-1">
+                <label htmlFor="auth-phone" className="text-sm font-semibold text-[#1e6b24]">
+                  Número de celular (9 dígitos)
+                </label>
+                <input
+                  id="auth-phone"
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel-national"
+                  maxLength={9}
+                  required
+                  value={phoneNumber}
+                  onChange={(event) => setPhoneNumber(event.target.value)}
+                  placeholder="987654321"
+                  className="w-full h-12 px-3 rounded-xl border border-[#dde5db] bg-white text-base text-[#161d17] focus:outline-none focus:border-[#006b17]"
+                />
               </div>
             </>
           )}

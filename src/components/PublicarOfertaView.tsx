@@ -130,10 +130,6 @@ export const PublicarOfertaView: React.FC<PublicarOfertaViewProps> = ({
     setErrorMessage(null);
 
     if (isLoadingProfile) return;
-    if (!farmerPhone.trim()) {
-      window.alert('Por favor, completa tu perfil (teléfono) antes de publicar');
-      return;
-    }
 
     const quantityValue = Number(quantity);
     const priceValue = Number(expectedPriceKg);

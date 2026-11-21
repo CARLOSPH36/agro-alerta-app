@@ -20,7 +20,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     variability: 'Moderada (±14%)',
     notes: 'Oferta abundante y constante en patio de descarga. Calidad de tubérculo de primera seleccionada.',
     imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuB8Od0Fc3AlVuowS3dqjgv_-qDe_xvqDjS1r1knR4vm_5205GPaJPIMBq1TbNhFjuQ-GMn7LgMv9EnCiwt-xHVbDuTuO8YhiyaxxBuIQqI4KGqxIi0aTjf0-MGN-rajQNlJlM-emBbWe-3LFFDoJ-HQp9AuAjgNll-GjQp0JXI0YmYvwaLayj88YAG22h4sXX8o_utOsu9m6lAok1WUJTnZSeToYF5FDroFyHoBZSTC2CnZfQuZJfQ',
-    isSelected: true
+    isSelected: false
   },
   {
     id: 'prod-maiz-amarillo',
@@ -41,7 +41,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     variability: 'Alta (±18%)',
     notes: 'Mayor ingreso de fletes desde el norte. Se recomienda almacenar o espaciar ventas si dispone de silo.',
     imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCZL52BcnBB48MHs_WSFH1pgJ0l7KMAjT-xJTI-DHj2mIvmOm0YX3aECQgu_5TYlCzZG7cuAqs7ZhcqJVtCx1OiZezPjGLPGgug9FRb8B8RxXUjQbhC6v2Q45wyjaCT_kij9yuzbh6rgtfXn1qvlaUvH4TjfMmiwpa9nNLHNLjoCb-vseTG7zsbJdSY2aozzu8lQBAhf0qeipStGoeE8DKvfcZ1wyTedAoTB_tN94a1Ai3XXDbCDA4',
-    isSelected: true
+    isSelected: false
   },
   {
     id: 'prod-cebolla-roja',
@@ -62,7 +62,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     variability: 'Baja (±8%)',
     notes: 'Buena rotación en pabellón D. Bulbos firmes y secos.',
     imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBVhooLGRCc2glfH-vStORZ9Z3RQUMOmzScIhMJolsGLQnk7aj5euwXLlUyW772eMNKJzqktwaAhdPaalVN0hTXRJjsq9SARSkjmxZLw9TA7WAW58kJ5t4PGR1vUQPTH2mr2n1krBkfQFFUwC9T5p2BQ_4odCp_k6joQKlao1-WbxR7i4wFelWJqXIAl38h8SCBbYrwjt5Or2DW0gE8CGryPcb7s_ZaS8FK-s9xagdtfHpH89g2DEM',
-    isSelected: true
+    isSelected: false
   },
   {
     id: 'prod-esparrago',

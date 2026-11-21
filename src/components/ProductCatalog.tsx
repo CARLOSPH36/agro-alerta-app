@@ -112,7 +112,6 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({
           return (
             <label
               key={crop.id}
-              onClick={() => onToggleProductSelection(crop.id)}
               className="crop-card flex items-center justify-between p-3.5 rounded-2xl bg-white shadow-sm border border-[#dde5db] cursor-pointer select-none transition-all hover:border-[#28852e] active:scale-[0.99]"
             >
               <div className="flex items-center gap-3 min-w-0">
@@ -142,7 +141,7 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({
                 <input
                   type="checkbox"
                   checked={isChecked}
-                  onChange={() => {}} // handled by parent label click
+                  onChange={() => onToggleProductSelection(crop.id)}
                   className="peer sr-only"
                 />
                 <div
