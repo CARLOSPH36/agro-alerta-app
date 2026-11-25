@@ -361,20 +361,41 @@ export async function updateOffer(
  * Devuelve el catálogo de productos agrícolas con precios oficiales mayoristas.
  */
 export async function lambdaGetProducts(): Promise<LambdaResponse<Product[]>> {
-  const start = performance.now();
-  await new Promise((resolve) => setTimeout(resolve, 280)); // Simula latencia AWS API Gateway + Lambda
-  const duration = Math.round(performance.now() - start);
+  const API_URL = 'https://pftoqs4x47.execute-api.us-east-1.amazonaws.com/Prod';
 
-  return {
-    statusCode: 200,
-    headers: {
-      'Content-Type': 'application/json',
-      'X-AWS-Serverless-Framework': 'AWS-Lambda-NodeJS-20.x',
-      'Access-Control-Allow-Origin': '*'
-    },
-    body: [...memoryProducts],
-    lambdaMeta: createLambdaMeta('fn_GetProductsCatalog_MINAGRI', duration)
-  };
+  try {
+    const response = await fetch(`${API_URL}/products`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      }
+    });
+
+    if (!response.ok) {
+      throw new Error(`Error HTTP: ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    return {
+      statusCode: response.status,
+      headers: {
+        'Content-Type': 'application/json',
+        'Access-Control-Allow-Origin': '*'
+      },
+      body: data, // <-- Aquí entran los datos reales de DynamoDB
+      lambdaMeta: {
+        requestId: 'aws-live-request',
+        functionName: 'AlertaAgroFunction',
+        executionTimeMs: 0,
+        billingDurationMs: 0,
+        memoryUsedMb: 128
+      }
+    };
+  } catch (error) {
+    console.error("Error conectando a API Gateway:", error);
+    throw error;
+  }
 }
 
 /**
@@ -467,7 +488,7 @@ export async function lambdaCalculateIncome(
   pricePerKg: number
 ): Promise<LambdaResponse<{ kilos: number; pricePerKg: number; totalIncome: number; formattedTotal: string }>> {
   const API_URL = 'https://pftoqs4x47.execute-api.us-east-1.amazonaws.com/Prod';
-  
+
   const response = await fetch(`${API_URL}/calculator/income`, {
     method: 'POST',
     headers: {
