@@ -1,4 +1,4 @@
-AWSTemplateFormatVersion: '2010-09-09'
+AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
 Description: >
   Backend Serverless para Alerta Agro (Cibertec)
@@ -46,9 +46,44 @@ Resources:
             RestApiId: !Ref AlertaAgroApi
             Path: /calculator/income
             Method: post
-
+  ScraperFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: "es2020"
+        Sourcemap: true
+        EntryPoints:
+          - scraperMidagri.ts
+    Properties:
+      CodeUri: ./
+      Handler: scraperMidagri.handler
+      Timeout: 60
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref PreciosTable
+      Events:
+        ScheduleEvent:
+          Type: Schedule
+          Properties:
+            Schedule: "rate(1 day)"
+  PreciosTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: Precios
+      AttributeDefinitions:
+        - AttributeName: productoId
+          AttributeType: S
+        - AttributeName: fecha
+          AttributeType: S
+      KeySchema:
+        - AttributeName: productoId
+          KeyType: HASH
+        - AttributeName: fecha
+          KeyType: RANGE
+      BillingMode: PAY_PER_REQUEST
 Outputs:
   ApiUrl:
     Description: "URL de la API Gateway"
     Value: !Sub "https://${AlertaAgroApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/"
-
