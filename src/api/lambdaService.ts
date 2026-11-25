@@ -365,7 +365,7 @@ export async function lambdaGetProducts(): Promise<LambdaResponse<Product[]>> {
 
   try {
     const response = await fetch(`${API_URL}/products`, {
-      method: 'GET',
+      method: 'GET'
     });
 
     if (!response.ok) {
@@ -377,8 +377,7 @@ export async function lambdaGetProducts(): Promise<LambdaResponse<Product[]>> {
     return {
       statusCode: response.status,
       headers: {
-        'Content-Type': 'application/json',
-        'Access-Control-Allow-Origin': '*'
+        'Content-Type': 'application/json'
       },
       body: data, // <-- Aquí entran los datos reales de DynamoDB
       lambdaMeta: {
