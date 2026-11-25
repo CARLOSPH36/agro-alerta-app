@@ -106,6 +106,7 @@ export const AuthModals: React.FC<AuthModalsProps> = ({
         );
       }
     } catch (error: unknown) {
+      console.error("ERROR REAL DE COGNITO:", error);
       setErrorMessage(getFriendlyErrorMessage(error));
     } finally {
       setIsLoading(false);

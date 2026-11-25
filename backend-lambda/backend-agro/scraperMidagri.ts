@@ -78,7 +78,13 @@ export const handler: Handler = async (event, context) => {
 
   // NOTA: SISAP solo publica precios del día anterior.
   // Para pruebas fijamos temporalmente "20/11/2026", en producción se usará getFechaAyerFormateada()
-  const fechaConsulta = '20/11/2026'; // getFechaAyerFormateada();
+  // Calcular la fecha de ayer dinámicamente
+  const ayer = new Date();
+  ayer.setDate(ayer.getDate() - 1);
+  const dia = String(ayer.getDate()).padStart(2, '0');
+  const mes = String(ayer.getMonth() + 1).padStart(2, '0');
+  const anio = ayer.getFullYear();
+  const fechaConsulta = `${dia}/${mes}/${anio}`;// getFechaAyerFormateada();
 
   try {
     // -------------------------------------------------------------------------
@@ -86,7 +92,7 @@ export const handler: Handler = async (event, context) => {
     // -------------------------------------------------------------------------
     const urlInicial = 'http://sistemas.midagri.gob.pe/sisap/portal2/ciudades/';
     console.log(`[Paso 1] Solicitando URL inicial para cookies: ${urlInicial}`);
-    
+
     await client.get(urlInicial);
     console.log('[Paso 1] Cookies iniciales obtenidas correctamente.');
 
@@ -94,7 +100,7 @@ export const handler: Handler = async (event, context) => {
     // PASO 2: GET al endpoint de filtro con parámetros requeridos
     // -------------------------------------------------------------------------
     const urlFiltrar = 'http://sistemas.midagri.gob.pe/sisap/portal2/ciudades/resumenes/filtrar';
-    
+
     // Parámetros de consulta (Ica = 110000)
     const params = new URLSearchParams();
     params.append('region', '110000'); // Ica
@@ -127,8 +133,8 @@ export const handler: Handler = async (event, context) => {
     const productosExtraidos: ItemPrecio[] = [];
 
     // Buscamos prioritariamente tr.contenido o tr de la tabla
-    const selectorFilas = $('table tr.contenido').length > 0 
-      ? 'table tr.contenido' 
+    const selectorFilas = $('table tr.contenido').length > 0
+      ? 'table tr.contenido'
       : 'table tbody tr, table tr';
 
     $(selectorFilas).each((_, element) => {

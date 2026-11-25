@@ -28,16 +28,12 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
         // Enrutador básico
         if (path === '/products' && method === 'GET') {
             try {
-                // Escanear la tabla de DynamoDB
                 const command = new ScanCommand({ TableName: tableName });
                 const response = await docClient.send(command);
-
-                // Formatear los datos para el frontend
                 const dbProducts = response.Items || [];
 
-                // Si la tabla está vacía, devolvemos los datos de prueba (mock)
                 if (dbProducts.length === 0) {
-                    const responseMock = await lambdaGetProducts(); // Tu función anterior
+                    const responseMock = await lambdaGetProducts();
                     return {
                         statusCode: responseMock.statusCode,
                         headers: responseMock.headers,
@@ -45,8 +41,25 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
                     };
                 }
 
-                // Mapear los datos de DynamoDB al formato de la app
-                const formattedProducts = dbProducts.map(item => ({
+                // Lógica para agrupar y obtener solo el registro MÁS RECIENTE por producto
+                const latestProductsMap = new Map();
+                dbProducts.forEach(item => {
+                    const existing = latestProductsMap.get(item.productoId);
+                    // Comparamos fechas para quedarnos con la más nueva
+                    if (!existing) {
+                        latestProductsMap.set(item.productoId, item);
+                    } else {
+                        const [d1, m1, y1] = item.fecha.split('/');
+                        const [d2, m2, y2] = existing.fecha.split('/');
+                        const date1 = new Date(`${y1}-${m1}-${d1}`);
+                        const date2 = new Date(`${y2}-${m2}-${d2}`);
+                        if (date1 > date2) {
+                            latestProductsMap.set(item.productoId, item);
+                        }
+                    }
+                });
+
+                const formattedProducts = Array.from(latestProductsMap.values()).map(item => ({
                     id: item.productoId,
                     name: item.productoNombre || item.productoId,
                     category: "Agrícola",
@@ -55,25 +68,25 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
                     change24h: 0,
                     unit: "Kg",
                     isSelected: true,
-                    notes: `Mercado: ${item.mercado}`,
+                    notes: `Mercado: ${item.mercado} | Fecha: ${item.fecha}`,
                     lastUpdated: item.fecha,
-                    // 👇 AGREGAMOS ESTOS CAMPOS POR DEFECTO PARA EVITAR EL CRASH 👇
                     minPrice: item.precio_kg || 0,
                     maxPrice: item.precio_kg || 0,
                     price7Days: item.precio_kg || 0,
-                    priceHistory: [], // Arreglo vacío para que los gráficos no fallen
+                    priceHistory: [],
                     variation: 0
                 }));
 
                 return {
                     statusCode: 200,
-                    headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
+                    headers: corsHeaders,
                     body: JSON.stringify(formattedProducts),
                 };
             } catch (error) {
                 console.error("Error leyendo de DynamoDB:", error);
                 return {
                     statusCode: 500,
+                    headers: corsHeaders,
                     body: JSON.stringify({ message: "Error al obtener los productos" }),
                 };
             }
