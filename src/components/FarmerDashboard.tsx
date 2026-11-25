@@ -27,8 +27,8 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
 
   if (!activeProduct) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <p className="text-lg font-bold text-gray-600">Cargando precios desde MIDAGRI...</p>
+      <div className="flex items-center justify-center h-screen">
+        <p className="text-xl font-bold text-gray-600">Cargando precios desde MIDAGRI...</p>
       </div>
     );
   }

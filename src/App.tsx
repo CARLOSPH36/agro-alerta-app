@@ -66,34 +66,23 @@ export default function App() {
   };
 
   useEffect(() => {
-    let isMounted = true;
-
-    getCurrentUser()
-      .then(() => {
-        if (isMounted) {
-          setIsAuthenticated(true);
-          void fetchRole();
+    async function loadBackendData() {
+      try {
+        const res = await lambdaGetProducts();
+        if (res.body && res.body.length > 0) {
+          setProducts(res.body);
+          // Forzar a que el producto activo sea el Camote de DynamoDB
+          setActiveProduct(res.body[0]);
         }
-      })
-      .catch((error: unknown) => {
-        if (isMounted) {
-          setIsAuthenticated(false);
-          setUserRole(null);
-          setIsRoleLoaded(true);
-        }
-        if (!(error instanceof Error) || error.name !== 'UserUnAuthenticatedException') {
-          console.error('Error checking the current Cognito user:', error);
-        }
-      });
-
-    return () => {
-      isMounted = false;
-    };
+      } catch (err) {
+        console.error('Error loading products from AWS Lambda:', err);
+      }
+    }
+    loadBackendData();
   }, []);
-
   // Products state
-const [products, setProducts] = useState<Product[]>([]);
-const [activeProduct, setActiveProduct] = useState<Product | null>(null);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [activeProduct, setActiveProduct] = useState<Product | null>(null);
 
   // Load products on mount simulating AWS Lambda cold/warm start
   useEffect(() => {
@@ -163,7 +152,7 @@ const [activeProduct, setActiveProduct] = useState<Product | null>(null);
       <div className="min-h-screen bg-[#f4fcf2] flex items-center justify-center">
         <AuthModals
           isOpen={true} // Forzamos que esté abierto
-          onClose={() => {}} // No permitimos cerrar el modal sin loguearse
+          onClose={() => { }} // No permitimos cerrar el modal sin loguearse
           onAuthenticated={handleAuthenticated}
         />
       </div>
@@ -251,17 +240,17 @@ const [activeProduct, setActiveProduct] = useState<Product | null>(null);
           'adminOffers',
           'adminTip'
         ].includes(activeScreen) && (
-          <AdminDashboardView
-            activeScreen={activeScreen}
-            products={products}
-            onProductsUpdated={(updated) => {
-              setProducts(updated);
-              const curr = updated.find((p) => p.id === activeProduct.id);
-              if (curr) setActiveProduct(curr);
-            }}
-            onNavigate={handleNavigate}
-          />
-        )}
+            <AdminDashboardView
+              activeScreen={activeScreen}
+              products={products}
+              onProductsUpdated={(updated) => {
+                setProducts(updated);
+                const curr = updated.find((p) => p.id === activeProduct.id);
+                if (curr) setActiveProduct(curr);
+              }}
+              onNavigate={handleNavigate}
+            />
+          )}
 
         {isRoleLoaded && activeScreen === 'alerts' && (
           <AlertNotificationView onNavigate={handleNavigate} />
