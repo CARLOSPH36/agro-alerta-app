@@ -1,0 +1,246 @@
+classDiagram
+direction LR
+
+namespace Boundary {
+  class App {
+    <<boundary>>
+    +gestionarNavegacion()
+    +mantenerProductoSeleccionado()
+  }
+  class AuthModals {
+    <<boundary>>
+    +iniciarSesion()
+    +registrarse()
+  }
+  class FarmerDashboard {
+    <<boundary>>
+    +consultarPrecios()
+  }
+  class ProductCatalog {
+    <<boundary>>
+    +seleccionarProductos()
+  }
+  class PriceHistory {
+    <<boundary>>
+    +consultarHistorial()
+  }
+  class AlertNotificationView {
+    <<boundary>>
+    +visualizarAlerta()
+    +posponerAlerta()
+  }
+  class IncomeCalculatorView {
+    <<boundary>>
+    +compararEscenarios()
+  }
+  class CalculatorModal {
+    <<boundary>>
+    +calcularIngreso()
+  }
+  class PublicarOfertaView {
+    <<boundary>>
+    +publicarOferta()
+    +editarOferta()
+  }
+  class OfertasMarketplaceView {
+    <<boundary>>
+    +consultarOfertas()
+    +contactarAgricultor()
+  }
+  class AdminDashboardView {
+    <<boundary>>
+    +gestionarUsuarios()
+    +moderarOfertas()
+    +editarConsejo()
+  }
+  class AdminCatalogView {
+    <<boundary>>
+    +actualizarPrecio()
+    +activarDesactivarProducto()
+  }
+  class ProfileView {
+    <<boundary>>
+    +consultarPerfil()
+  }
+}
+
+namespace Control {
+  class AutenticacionControl {
+    <<control>>
+    +obtenerUsuarioActual()
+    +obtenerRol()
+    +registrarUsuario()
+    +cerrarSesion()
+  }
+  class CatalogoPreciosControl {
+    <<control>>
+    +obtenerProductos()
+    +actualizarPrecio()
+    +cambiarEstadoProducto()
+  }
+  class HistorialPreciosControl {
+    <<control>>
+    +obtenerHistorial(cultivo, rango)
+  }
+  class GestionAlertaLocal {
+    <<control>>
+    +mostrarAlertaDemo()
+    +posponerAlerta()
+  }
+  class CalculadoraIngresosControl {
+    <<control>>
+    +calcularIngreso(kilos, precioKg)
+    +compararPrecios()
+  }
+  class OfertasControl {
+    <<control>>
+    +consultarOfertas()
+    +consultarOfertasAgricultor()
+    +publicarOferta()
+    +editarOferta()
+    +eliminarOferta()
+  }
+  class AdministracionControl {
+    <<control>>
+    +listarUsuarios()
+    +actualizarEstadoUsuario()
+    +moderarOfertas()
+    +gestionarConsejo()
+  }
+}
+
+namespace Entity {
+  class CuentaCognito {
+    <<entity externa>>
+    +name: String
+    +email: String
+    +phone_number: String
+    +custom:role: UserRole
+    +custom:location: String
+  }
+  class UserRole {
+    <<enumeration>>
+    Agricultor
+    Comprador
+    Administrador
+  }
+  class AdminUser {
+    <<entity>>
+    +id: String
+    +name: String
+    +email: String
+    +role: UserRole
+    +isActive: Boolean
+  }
+  class Product {
+    <<entity>>
+    +id: String
+    +name: String
+    +category: String
+    +variety: String
+    +currentPrice: Number
+    +unit: String
+    +status: ProductStatus
+    +market: String
+    +trend: Trend
+    +change24h: Number
+    +isSelected: Boolean
+  }
+  class HistoricalDataSet {
+    <<entity>>
+    +range: 3M | 6M | 1A
+    +averagePrice: Number
+    +maxPrice: Number
+    +minPrice: Number
+    +comparisonText: String
+  }
+  class PricePoint {
+    <<entity>>
+    +month: String
+    +price: Number
+    +isMax: Boolean
+    +isMin: Boolean
+  }
+  class AlertNotification {
+    <<entity>>
+    +id: String
+    +crop: String
+    +percentageChange: Number
+    +message: String
+    +timestamp: String
+    +status: unread | read | dismissed
+    +currentPrice: Number
+    +yesterdayPrice: Number
+    +recommendation: Almacenar | Vender | Monitorear
+  }
+  class IncomeResult {
+    <<entity / DTO>>
+    +kilos: Number
+    +pricePerKg: Number
+    +totalIncome: Number
+    +formattedTotal: String
+  }
+  class MarketplaceOffer {
+    <<entity>>
+    +id: String
+    +cropName: String
+    +quantity: Number
+    +unit: Kg | Toneladas
+    +expectedPriceKg: Number
+    +availableDate: String
+    +expirationDate: String
+    +status: Disponible | Vendido
+    +farmerName: String
+    +farmerPhone: String
+    +location: String
+  }
+  class HarvestTip {
+    <<entity>>
+    +content: String
+  }
+}
+
+App --> AuthModals : muestra
+App --> FarmerDashboard : muestra
+App --> ProductCatalog : muestra
+App --> PriceHistory : muestra
+App --> AlertNotificationView : muestra
+App --> IncomeCalculatorView : muestra
+FarmerDashboard --> CalculatorModal : abre
+App --> PublicarOfertaView : muestra
+App --> OfertasMarketplaceView : muestra
+App --> AdminDashboardView : muestra
+App --> AdminCatalogView : muestra
+App --> ProfileView : muestra
+
+AuthModals ..> AutenticacionControl : autentica / registra
+ProfileView ..> AutenticacionControl : lee atributos
+FarmerDashboard ..> CatalogoPreciosControl : consulta precios
+ProductCatalog ..> CatalogoPreciosControl : selecciona productos
+AdminCatalogView ..> CatalogoPreciosControl : mantiene catálogo
+PriceHistory ..> HistorialPreciosControl : consulta
+AlertNotificationView ..> GestionAlertaLocal : usa alerta de demostración
+IncomeCalculatorView ..> CalculadoraIngresosControl : calcula escenarios
+PublicarOfertaView ..> OfertasControl : publica / edita
+OfertasMarketplaceView ..> OfertasControl : consulta / contacta
+AdminDashboardView ..> AdministracionControl : administra
+
+AutenticacionControl ..> CuentaCognito : AWS Amplify Auth
+CuentaCognito --> UserRole : custom:role
+AdministracionControl --> AdminUser : gestiona estado
+CatalogoPreciosControl --> Product : consulta / actualiza
+HistorialPreciosControl --> HistoricalDataSet : obtiene
+HistoricalDataSet *-- "1..*" PricePoint : contiene
+GestionAlertaLocal ..> AlertNotification : presenta MOCK_ALERT
+CalculadoraIngresosControl ..> Product : usa precio actual
+CalculadoraIngresosControl ..> IncomeResult : devuelve resultado
+OfertasControl --> MarketplaceOffer : publica / edita / consulta
+AdministracionControl ..> Product : mantiene catálogo
+AdministracionControl ..> MarketplaceOffer : modera
+AdministracionControl --> HarvestTip : obtiene / actualiza texto
+
+note for GestionAlertaLocal "La alerta se alimenta de MOCK_ALERT y estado local; no se encontró un servicio API de alertas."
+note for OfertasControl "La oferta guarda datos del agricultor embebidos; no tiene una relación por id con Usuario ni Producto."
+note for CatalogoPreciosControl "isSelected es estado local de selección, no una relación persistida Usuario-Producto."
+note for AutenticacionControl "Los controles agrupan funciones de App.tsx y lambdaService.ts; no son clases TypeScript concretas."
+note for HarvestTip "El backend mantiene el consejo como String; se muestra como entidad conceptual para expresar la funcionalidad."

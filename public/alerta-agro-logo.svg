@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Logo de Alerta Agro</title>
+  <rect width="64" height="64" rx="14" fill="#28852e" fill-opacity=".1"/>
+  <path
+    d="M45.333 21.333C21.333 26.667 15.733 43.12 10.187 56.907l5.04 1.76 2.533-6.133c1.28.453 2.613.8 3.573.8C50.667 53.333 58.667 8 58.667 8c-2.667 5.333-21.333 6-34.667 8.667S5.333 30.667 5.333 36s4.667 10 4.667 10c8.667-24.667 35.333-24.667 35.333-24.667Z"
+    fill="#006b17"
+    transform="translate(0 -2)"
+  />
+</svg>

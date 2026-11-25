@@ -1,6 +1,17 @@
 
 import { Product, LambdaResponse, HistoricalDataSet, AlertNotification } from './types';
 import { INITIAL_PRODUCTS, HISTORICAL_PAPA_AMARILLA, MOCK_ALERT } from './data/mockData';
+import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient, ScanCommand } from '@aws-sdk/lib-dynamodb';
+
+// -----------------------------------------------------------------------------
+// Configuración de DynamoDB Client
+// -----------------------------------------------------------------------------
+const TABLE_NAME = process.env.TABLE_NAME || 'Precios';
+const REGION_AWS = process.env.AWS_REGION || 'us-east-1';
+
+const ddbClient = new DynamoDBClient({ region: REGION_AWS });
+const docClient = DynamoDBDocumentClient.from(ddbClient);
 
 // Simulated AWS DynamoDB / In-Memory State for Serverless Backend
 let memoryProducts: Product[] = [...INITIAL_PRODUCTS];
@@ -45,11 +56,65 @@ function createLambdaMeta(functionName: string, durationMs: number) {
 
 /**
  * AWS Lambda: GET /api/v1/products
- * Devuelve el catálogo de productos agrícolas con precios oficiales mayoristas.
+ * Devuelve el catálogo de productos agrícolas con precios oficiales mayoristas desde DynamoDB.
+ * En caso de que la tabla esté vacía o falle el escaneo, realiza fallback a INITIAL_PRODUCTS (mockData).
  */
 export async function lambdaGetProducts(): Promise<LambdaResponse<Product[]>> {
   const start = performance.now();
-  await new Promise((resolve) => setTimeout(resolve, 280)); // Simula latencia AWS API Gateway + Lambda
+  let productsToReturn: Product[] = [];
+
+  try {
+    console.log(`Consultando tabla DynamoDB '${TABLE_NAME}'...`);
+    const command = new ScanCommand({
+      TableName: TABLE_NAME,
+    });
+
+    const response = await docClient.send(command);
+
+    if (response.Items && response.Items.length > 0) {
+      console.log(`[DynamoDB Scan] Se obtuvieron ${response.Items.length} registros de la base de datos.`);
+
+      productsToReturn = response.Items.map((item) => {
+        const id = item.productoId || String(item.id || 'desconocido');
+        const nombre = item.productoNombre || item.name || 'Producto';
+        const precio = typeof item.precio_kg === 'number' ? item.precio_kg : (item.currentPrice || 0);
+
+        // Buscar si existe una plantilla por id o nombre en INITIAL_PRODUCTS para conservar metadatos UI (imagen, categoría, etc.)
+        const matchMock = INITIAL_PRODUCTS.find(
+          (p) => p.id === id || p.name.toLowerCase() === nombre.toLowerCase()
+        );
+
+        return {
+          id: id,
+          name: nombre,
+          category: matchMock?.category || 'Hortalizas y Tubérculos',
+          variety: matchMock?.variety || item.equivalencia || 'Estándar',
+          currentPrice: Number(precio.toFixed(2)),
+          unit: item.unidad || matchMock?.unit || 'kg',
+          status: 'active',
+          lastUpdated: item.fecha ? `Fecha SISAP: ${item.fecha}` : 'Hoy',
+          market: item.mercado || 'Ica',
+          trend: matchMock?.trend || 'stable',
+          change24h: matchMock?.change24h || 0,
+          minPriceWeek: matchMock?.minPriceWeek || Number((precio * 0.9).toFixed(2)),
+          maxPriceWeek: matchMock?.maxPriceWeek || Number((precio * 1.1).toFixed(2)),
+          seasonTrend: matchMock?.seasonTrend || 'Estable',
+          seasonSeasonality: matchMock?.seasonSeasonality || 'Alta disponibilidad',
+          variability: matchMock?.variability || 'Baja',
+          notes: item.equivalencia ? `Equivalencia SISAP: ${item.equivalencia}` : (matchMock?.notes || 'Precio oficial reportado por MIDAGRI'),
+          imageUrl: matchMock?.imageUrl || 'https://images.unsplash.com/photo-1589927986089-35812388d1f4?auto=format&fit=crop&q=80&w=400',
+          isSelected: matchMock?.isSelected ?? true,
+        };
+      });
+    } else {
+      console.log('[DynamoDB Scan] Tabla vacía o sin registros. Aplicando fallback a datos simulados (INITIAL_PRODUCTS).');
+      productsToReturn = [...INITIAL_PRODUCTS];
+    }
+  } catch (err) {
+    console.error('[DynamoDB Scan Error] Error al escanear DynamoDB, usando fallback:', err);
+    productsToReturn = [...INITIAL_PRODUCTS];
+  }
+
   const duration = Math.round(performance.now() - start);
 
   return {
@@ -59,7 +124,7 @@ export async function lambdaGetProducts(): Promise<LambdaResponse<Product[]>> {
       'X-AWS-Serverless-Framework': 'AWS-Lambda-NodeJS-20.x',
       'Access-Control-Allow-Origin': '*'
     },
-    body: [...memoryProducts],
+    body: productsToReturn,
     lambdaMeta: createLambdaMeta('fn_GetProductsCatalog_MINAGRI', duration)
   };
 }

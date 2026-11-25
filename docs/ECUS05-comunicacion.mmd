@@ -1,0 +1,23 @@
+flowchart LR
+  agricultor["agricultor: Agricultor<br/>«actor»"]
+  ui["formulario: PublicarOfertaView<br/>«boundary»"]
+  funcion["lambdaPublishOffer(input)<br/>«control: función TypeScript»"]
+  entrada["datos: MarketplaceOfferInput<br/>«Pick de entrada»"]
+  oferta["oferta: MarketplaceOffer<br/>«entity»"]
+  memoria["memoryOffers: MarketplaceOffer[]<br/>«colección en memoria»"]
+
+  agricultor -->|"1: Completa la oferta y revisa contacto precargado"| ui
+  ui -->|"2: Valida formulario y construye payload"| entrada
+  ui -->|"3: lambdaPublishOffer(entrada)"| funcion
+  funcion -->|"3.1: Valida campos, unidad y fechas"| entrada
+  funcion -->|"3.2: Crea oferta con id, estado Disponible y createdAt"| oferta
+  funcion -->|"3.3: Inserta oferta al inicio de la colección"| memoria
+  funcion -.->|"4: Devuelve oferta y statusCode 201"| ui
+  ui -->|"5: Confirma publicación y navega al Marketplace"| agricultor
+
+  classDef boundary fill:#eef6ff,stroke:#3674aa,color:#17241b,stroke-width:2px
+  classDef control fill:#fff6e6,stroke:#bd7d19,color:#17241b,stroke-width:2px
+  classDef entity fill:#eff8ef,stroke:#4a8a50,color:#17241b,stroke-width:2px
+  class ui boundary
+  class funcion control
+  class entrada,oferta,memoria entity

@@ -92,8 +92,8 @@ export default function App() {
   }, []);
 
   // Products state
-  const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
-  const [activeProduct, setActiveProduct] = useState<Product>(INITIAL_PRODUCTS[0]);
+const [products, setProducts] = useState<Product[]>([]);
+const [activeProduct, setActiveProduct] = useState<Product | null>(null);
 
   // Load products on mount simulating AWS Lambda cold/warm start
   useEffect(() => {
@@ -102,8 +102,7 @@ export default function App() {
         const res = await lambdaGetProducts();
         if (res.body && res.body.length > 0) {
           setProducts(res.body);
-          // Keep current selected product or default to Papa Amarilla
-          setActiveProduct((prev) => res.body.find((p) => p.id === prev.id) || res.body[0]);
+          setActiveProduct(res.body[0]); // Esto seleccionará el Camote automáticamente
         }
       } catch (err) {
         console.error('Error loading products from AWS Lambda:', err);

@@ -1,5 +1,11 @@
 import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { lambdaCalculateIncome, lambdaGetProducts } from './lambdaService';
+import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import { DynamoDBDocumentClient, ScanCommand } from "@aws-sdk/lib-dynamodb";
+
+const client = new DynamoDBClient({});
+const docClient = DynamoDBDocumentClient.from(client);
+const tableName = process.env.PRECIOS_TABLE;
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
     try {
@@ -7,13 +13,51 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
         const method = event.httpMethod;
 
         // Enrutador básico
-        if (path === '/products' && method === 'GET') {
-            const response = await lambdaGetProducts();
-            return {
-                statusCode: response.statusCode,
-                headers: response.headers,
-                body: JSON.stringify(response.body),
-            };
+          if (path === '/products' && method === 'GET') {
+            try {
+                // Escanear la tabla de DynamoDB
+                const command = new ScanCommand({ TableName: tableName });
+                const response = await docClient.send(command);
+                
+                // Formatear los datos para el frontend
+                const dbProducts = response.Items || [];
+                
+                // Si la tabla está vacía, devolvemos los datos de prueba (mock)
+                if (dbProducts.length === 0) {
+                    const responseMock = await lambdaGetProducts(); // Tu función anterior
+                    return {
+                        statusCode: responseMock.statusCode,
+                        headers: responseMock.headers,
+                        body: JSON.stringify(responseMock.body),
+                    };
+                }
+
+                // Mapear los datos de DynamoDB al formato de la app
+                const formattedProducts = dbProducts.map(item => ({
+                    id: item.productoId,
+                    name: item.productoNombre || item.productoId,
+                    category: "Agrícola",
+                    currentPrice: item.precio_kg,
+                    trend: "stable",
+                    change24h: 0,
+                    unit: "Kg",
+                    isSelected: true,
+                    notes: `Mercado: ${item.mercado}`,
+                    lastUpdated: item.fecha
+                }));
+
+                return {
+                    statusCode: 200,
+                    headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
+                    body: JSON.stringify(formattedProducts),
+                };
+            } catch (error) {
+                console.error("Error leyendo de DynamoDB:", error);
+                return {
+                    statusCode: 500,
+                    body: JSON.stringify({ message: "Error al obtener los productos" }),
+                };
+            }
         }
 
         if (path === '/calculator/income' && method === 'POST') {

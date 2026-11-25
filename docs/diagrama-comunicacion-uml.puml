@@ -1,0 +1,27 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam linetype ortho
+skinparam defaultFontName Arial
+skinparam object {
+  BackgroundColor #F8FAF8
+  BorderColor #536359
+}
+
+object "agricultor: Agricultor\n<<actor>>" as agricultor
+object "app: App\n<<boundary>>" as app
+object "servicio: lambdaService\n<<control>>" as servicio
+object "catalogo: Product[] (memoryProducts)\n<<entity>>" as catalogo
+
+agricultor --> app : 1: Solicita consultar precios
+app --> servicio : 1.1: lambdaGetProducts()
+servicio --> catalogo : 1.1.1: Lee catálogo
+catalogo --> servicio : 1.1.2: Devuelve Product[]
+servicio --> app : 1.2: Devuelve productos
+app --> agricultor : 2: Muestra FarmerDashboard con precios
+
+note bottom of servicio
+  El servicio simula AWS Lambda
+  y devuelve el catálogo en memoria.
+end note
+@enduml

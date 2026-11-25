@@ -1,0 +1,73 @@
+classDiagram
+direction LR
+
+namespace Boundary {
+  class CalculadoraIngresosUI {
+    <<boundary>>
+    productoSeleccionado: Product
+    kilos: number
+    compararHistorico: boolean
+    compararManual: boolean
+    precioManual: string
+    +ingresarCantidad()
+    +seleccionarEscenarios()
+    +mostrarResultados()
+    +solicitarCalculo()
+  }
+}
+
+namespace Control {
+  class CalculoEscenariosControl {
+    <<control>>
+    +construirEscenarios()
+    +calcularIngresoLocal()
+    +seleccionarMayorIngreso()
+  }
+  class lambdaCalculateIncome {
+    <<control>>
+    +enviarKilosYPrecioActual()
+    +retornarResultadoHTTP()
+  }
+  class HandlerCalculoIngresos {
+    <<control>>
+    +atenderPOSTcalculatorIncome()
+    +calcularTotal()
+  }
+}
+
+namespace Entity {
+  class Product {
+    <<entity>>
+    +id: string
+    +name: string
+    +currentPrice: number
+    +unit: string
+    +status: string
+  }
+  class EscenarioIngreso {
+    <<entity>>
+    +id: string
+    +pricePerKg: number
+    +totalIncome: number
+    +formattedTotal: string
+  }
+  class ResultadoCalculo {
+    <<entity>>
+    +kilos: number
+    +pricePerKg: number
+    +totalIncome: number
+    +formattedTotal: string
+  }
+}
+
+CalculadoraIngresosUI ..> CalculoEscenariosControl : calcula en el cliente
+CalculoEscenariosControl ..> Product : lee precio actual
+CalculoEscenariosControl ..> EscenarioIngreso : crea filas de escenario
+CalculadoraIngresosUI ..> lambdaCalculateIncome : handleCalculate(kilos, currentPrice)
+lambdaCalculateIncome ..> HandlerCalculoIngresos : POST /calculator/income
+HandlerCalculoIngresos ..> ResultadoCalculo : devuelve total calculado
+
+note for CalculoEscenariosControl "Abstracción de scenarioRows/useMemo en IncomeCalculatorView y CalculatorModal; no existe como clase TypeScript."
+note for EscenarioIngreso "Representa el tipo local ScenarioRow. El precio histórico se deriva del precio actual con variaciones fijas de 7 días; no consulta el servicio de historial."
+note for lambdaCalculateIncome "La UI envía únicamente kilos y precio actual. La respuesta se usa como confirmación; los importes visibles se calculan localmente."
+note for HandlerCalculoIngresos "Abstracción del handler y función backend, ambos implementados como funciones TypeScript, no como clases."

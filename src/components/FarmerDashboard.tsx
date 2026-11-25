@@ -25,6 +25,13 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
   const [isHarvestTipLoading, setIsHarvestTipLoading] = useState(true);
   const [harvestTipError, setHarvestTipError] = useState(false);
 
+  if (!activeProduct) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <p className="text-lg font-bold text-gray-600">Cargando precios desde MIDAGRI...</p>
+      </div>
+    );
+  }
   useEffect(() => {
     let isMounted = true;
 
@@ -89,8 +96,8 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
           type="button"
           aria-label="Cambiar mercado mayorista"
           onClick={() => {
-            const next = selectedMarket.includes('Santa Anita') 
-              ? 'Mercado Mayorista N° 2 (Frutas, La Victoria)' 
+            const next = selectedMarket.includes('Santa Anita')
+              ? 'Mercado Mayorista N° 2 (Frutas, La Victoria)'
               : 'Mercado Mayorista N° 1 (Santa Anita, Lima)';
             setSelectedMarket(next);
             showToast(`Mercado cambiado a: ${next}`);
@@ -137,8 +144,8 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
               </span>
             )}
           </span>
-          <button 
-            type="button" 
+          <button
+            type="button"
             onClick={() => onNavigate('catalog')}
             className="text-[#006b17] font-semibold hover:underline flex items-center gap-0.5"
           >
@@ -156,16 +163,14 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
                   key={p.id}
                   type="button"
                   onClick={() => onSelectProduct(p)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all shadow-sm ${
-                    isCurrent
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all shadow-sm ${isCurrent
                       ? 'bg-[#006b17] text-white shadow-md scale-[1.02]'
                       : 'bg-white text-[#3f4a3c] border border-[#dde5db] hover:bg-[#e8f0e6]'
-                  }`}
+                    }`}
                 >
                   <span>{p.name}</span>
-                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
-                    isCurrent ? 'bg-white/20 text-white' : 'bg-[#e8f0e6] text-[#206c25]'
-                  }`}>
+                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${isCurrent ? 'bg-white/20 text-white' : 'bg-[#e8f0e6] text-[#206c25]'
+                    }`}>
                     S/ {p.currentPrice.toFixed(2)}
                   </span>
                 </button>
@@ -240,8 +245,8 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
               {activeProduct.change24h === 0
                 ? 'Precio Estable'
                 : activeProduct.change24h > 0
-                ? 'Tendencia Alza'
-                : 'Bajada de Precio'}
+                  ? 'Tendencia Alza'
+                  : 'Bajada de Precio'}
             </span>
           </div>
 
@@ -250,8 +255,8 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
               {activeProduct.change24h === 0
                 ? 'horizontal_rule'
                 : activeProduct.change24h > 0
-                ? 'arrow_upward'
-                : 'arrow_downward'}
+                  ? 'arrow_upward'
+                  : 'arrow_downward'}
             </span>
             <span>
               Variación 24h: <strong>{activeProduct.change24h > 0 ? `+${activeProduct.change24h}%` : `${activeProduct.change24h}%`}</strong>
@@ -372,7 +377,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
       {/* Comparar Año Pasado Modal Sheet */}
       {isCompareOpen && (
         <div className="fixed inset-0 z-50 bg-[#2b322c]/50 backdrop-blur-sm flex flex-col justify-end p-4 animate-in fade-in duration-200">
-          <div 
+          <div
             className="bg-white rounded-2xl p-5 flex flex-col gap-4 shadow-2xl max-w-md w-full mx-auto border border-[#dde5db]"
             onClick={(e) => e.stopPropagation()}
           >
@@ -381,7 +386,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
                 <span className="material-symbols-outlined text-[#006b17] text-[24px]">calendar_month</span>
                 <h3 className="text-lg font-bold text-[#161d17]">Comparación Interanual</h3>
               </div>
-              <button 
+              <button
                 type="button"
                 onClick={() => setIsCompareOpen(false)}
                 className="w-8 h-8 rounded-full bg-[#e8f0e6] flex items-center justify-center text-[#6f7a6b]"

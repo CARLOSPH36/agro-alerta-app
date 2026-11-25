@@ -1,0 +1,115 @@
+GUIA: CREAR UN USUARIO ADMINISTRADOR EN COGNITO
+Alerta Agro
+
+Esta guia crea un usuario nuevo en el User Pool de Cognito de Alerta Agro,
+le asigna el atributo custom:role=Administrador y establece una contrasena
+permanente para que no tenga que cambiar la contrasena temporal al ingresar.
+
+IMPORTANTE
+- El atributo custom:role de este User Pool es inmutable. Debe asignarse al
+  crear la cuenta; no se puede agregar o cambiar despues en un usuario existente.
+- Usa un correo nuevo que no este registrado en este User Pool.
+- No guardes contrasenas, claves de AWS ni tokens en este archivo.
+- Los comandos usan el perfil local carlos-dev y la region us-east-1.
+
+DATOS DEL POOL
+User Pool ID: us-east-1_gYBNrYzyA
+Region: us-east-1
+Perfil AWS CLI: carlos-dev
+Cuenta AWS esperada: 455047006706
+
+1. INICIAR SESION EN AWS IAM IDENTITY CENTER
+
+Ejecuta:
+
+aws sso login --profile carlos-dev
+
+Verifica la identidad y la cuenta:
+
+aws sts get-caller-identity --profile carlos-dev
+
+Confirma que el resultado muestre la cuenta 455047006706. Si muestra otra
+cuenta, detente y selecciona el perfil/cuenta correctos antes de continuar.
+
+2. CREAR EL USUARIO ADMINISTRADOR
+
+Reemplaza NUEVO_CORREO por un correo que no exista ya en el User Pool. Usa el
+mismo correo en los dos lugares indicados:
+
+aws cognito-idp admin-create-user \
+  --user-pool-id us-east-1_gYBNrYzyA \
+  --username "NUEVO_CORREO" \
+  --user-attributes Name=email,Value=NUEVO_CORREO Name=custom:role,Value=Administrador \
+  --region us-east-1 \
+  --profile carlos-dev
+
+Cognito puede enviar una invitacion al correo. El usuario se crea con el rol
+administrativo desde el inicio.
+
+3. ESTABLECER UNA CONTRASENA PERMANENTE
+
+El comando siguiente solicita la contrasena sin mostrarla mientras se escribe.
+Usa una contrasena unica que cumpla la politica de contrasenas del User Pool.
+No escribas la contrasena como parte del comando.
+
+read -r -s -p "Nueva contrasena permanente: " COGNITO_PASSWORD
+printf '\n'
+if aws cognito-idp admin-set-user-password \
+  --user-pool-id us-east-1_gYBNrYzyA \
+  --username "NUEVO_CORREO" \
+  --password "$COGNITO_PASSWORD" \
+  --permanent \
+  --region us-east-1 \
+  --profile carlos-dev
+then
+  echo "Contrasena permanente establecida."
+else
+  echo "No se pudo establecer la contrasena. Revisa el error de AWS."
+fi
+unset COGNITO_PASSWORD
+
+Reemplaza NUEVO_CORREO por el mismo correo usado al crear la cuenta. Si AWS
+indica que la contrasena no cumple la politica, vuelve a ejecutar este paso
+con una contrasena mas larga y que cumpla los requisitos del User Pool.
+
+4. VERIFICAR EL ROL
+
+Reemplaza NUEVO_CORREO por el correo del usuario:
+
+aws cognito-idp admin-get-user \
+  --user-pool-id us-east-1_gYBNrYzyA \
+  --username "NUEVO_CORREO" \
+  --query 'UserAttributes[?Name==`custom:role`].Value | [0]' \
+  --output text \
+  --region us-east-1 \
+  --profile carlos-dev
+
+El resultado esperado es:
+
+Administrador
+
+5. INICIAR SESION EN ALERTA AGRO
+
+Inicia sesion en la aplicacion con el correo y la contrasena permanente.
+La aplicacion deberia reconocer custom:role=Administrador y abrir la vista
+administrativa.
+
+Si puedes iniciar sesion pero no aparece el panel, confirma que la aplicacion
+esta conectada al mismo User Pool y que el App Client permite leer el atributo
+custom:role. No habilites la escritura de este atributo para el App Client
+publico de la aplicacion.
+
+ERRORES COMUNES
+- "The config profile could not be found": ejecuta aws configure sso
+  --profile carlos-dev con los datos del portal de IAM Identity Center.
+- "UnrecognizedClientException" o "InvalidClientTokenId": vuelve a iniciar
+  sesion con aws sso login --profile carlos-dev.
+- "UsernameExistsException": el correo ya existe; utiliza otro correo nuevo.
+- "AccessDeniedException": el permission set no tiene el permiso necesario.
+  Solicita al administrador de AWS acceso para las operaciones
+  cognito-idp:AdminCreateUser y cognito-idp:AdminSetUserPassword en este pool.
+- "InvalidPasswordException": la contrasena no cumple la politica del pool.
+
+REFERENCIA
+AWS - Crear cuentas de usuario como administrador:
+https://docs.aws.amazon.com/cognito/latest/developerguide/how-to-create-user-accounts.html

@@ -1,0 +1,253 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2200" height="1860" viewBox="0 0 2200 1860" role="img" aria-labelledby="title description">
+  <title id="title">Diagrama UML de clases de análisis - Alerta Agro</title>
+  <desc id="description">Diagrama de análisis UML separado en Boundary, Control y Entity. Representa las funcionalidades de autenticación, precios, historial, alertas, calculadora, marketplace y administración.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#65736b"/>
+    </marker>
+    <marker id="diamond" markerWidth="12" markerHeight="12" refX="2" refY="6" orient="auto">
+      <path d="M2,6 L10,1 L10,11 z" fill="#fff" stroke="#65736b" stroke-width="1.5"/>
+    </marker>
+    <style>
+      text { font-family: Inter, Arial, sans-serif; fill: #17241b; }
+      .title { font-size: 34px; font-weight: 750; }
+      .subtitle { font-size: 17px; fill: #536359; }
+      .section { font-size: 23px; font-weight: 700; }
+      .sectionSub { font-size: 14px; fill: #536359; }
+      .className { font-size: 19px; font-weight: 700; }
+      .stereo { font-size: 13px; font-style: italic; fill: #536359; }
+      .field { font-size: 14px; }
+      .method { font-size: 14px; fill: #39483e; }
+      .edgeLabel { font-size: 12px; fill: #536359; }
+      .boundary { fill: #f0f7ff; stroke: #3674aa; stroke-width: 2; }
+      .control { fill: #fff7e8; stroke: #bd7d19; stroke-width: 2; }
+      .entity { fill: #eff8ef; stroke: #4a8a50; stroke-width: 2; }
+      .panel { fill: #fbfcfa; stroke: #d7dfd8; stroke-width: 1.5; }
+      .divider { stroke: #b7c4ba; stroke-width: 1; }
+      .rel { fill: none; stroke: #65736b; stroke-width: 1.7; marker-end: url(#arrow); }
+      .comp { fill: none; stroke: #65736b; stroke-width: 1.8; marker-start: url(#diamond); marker-end: url(#arrow); }
+      .dep { fill: none; stroke: #65736b; stroke-width: 1.6; stroke-dasharray: 6 5; marker-end: url(#arrow); }
+      .legend { font-size: 13px; fill: #39483e; }
+      .note { fill: #fffdf2; stroke: #d5c887; stroke-width: 1.3; }
+    </style>
+  </defs>
+  <rect width="2200" height="1860" fill="#ffffff"/>
+  <text x="60" y="58" class="title">Alerta Agro — Diagrama UML de clases de análisis</text>
+  <text x="60" y="88" class="subtitle">Organizado por Boundary (interfaz), Control (casos de uso) y Entity (datos del dominio).</text>
+
+  <rect x="45" y="120" width="610" height="1510" rx="18" class="panel"/>
+  <rect x="795" y="120" width="610" height="1510" rx="18" class="panel"/>
+  <rect x="1545" y="120" width="610" height="1575" rx="18" class="panel"/>
+  <text x="75" y="160" class="section">Boundary · Interfaz de usuario</text>
+  <text x="75" y="184" class="sectionSub">Componentes React que reciben acciones y presentan información</text>
+  <text x="825" y="160" class="section">Control · Lógica de negocio</text>
+  <text x="825" y="184" class="sectionSub">Agrupaciones conceptuales de funciones y lógica existente</text>
+  <text x="1575" y="160" class="section">Entity · Datos del dominio</text>
+  <text x="1575" y="184" class="sectionSub">Modelos TypeScript, datos Cognito y respuesta de cálculo</text>
+
+  <!-- Relationships are behind the class cards. -->
+  <path d="M620 285 H850" class="dep"/>
+  <path d="M620 460 H850" class="dep"/>
+  <path d="M620 630 H850" class="dep"/>
+  <path d="M620 800 H850" class="dep"/>
+  <path d="M620 975 H850" class="dep"/>
+  <path d="M620 1160 H850" class="dep"/>
+  <path d="M620 1400 H850" class="dep"/>
+  <path d="M1360 285 H1600" class="dep"/>
+  <path d="M1360 460 H1600" class="dep"/>
+  <path d="M1360 630 H1600" class="dep"/>
+  <path d="M1360 800 H1450 V942 H1600" class="dep"/>
+  <path d="M1360 975 H1460 V1110 H1600" class="dep"/>
+  <path d="M1360 990 H1500 V460 H1600" class="dep"/>
+  <path d="M1360 1160 H1460 V1277 H1600" class="dep"/>
+  <path d="M1360 1400 H1600" class="dep"/>
+  <path d="M1360 1415 H1440 V460 H1600" class="dep"/>
+  <path d="M1360 1430 H1470 V1277 H1600" class="dep"/>
+  <path d="M1360 1445 H1500 V1567 H1600" class="dep"/>
+  <path d="M1850 695 V720" class="comp"/>
+  <path d="M2110 478 H2135 V942 H2110" class="dep"/>
+
+  <!-- Boundary classes -->
+  <g transform="translate(75 220)">
+    <rect width="545" height="130" rx="8" class="boundary"/>
+    <text x="16" y="25" class="stereo">«boundary»</text><text x="16" y="49" class="className">AuthModals / ProfileView</text>
+    <line x1="0" y1="60" x2="545" y2="60" class="divider"/>
+    <text x="16" y="82" class="method">Iniciar sesión · registrarse · consultar perfil</text>
+    <text x="16" y="105" class="method">Componentes: AuthModals, ProfileView</text>
+  </g>
+  <g transform="translate(75 385)">
+    <rect width="545" height="150" rx="8" class="boundary"/>
+    <text x="16" y="25" class="stereo">«boundary»</text><text x="16" y="49" class="className">FarmerDashboard / ProductCatalog</text>
+    <line x1="0" y1="60" x2="545" y2="60" class="divider"/>
+    <text x="16" y="82" class="method">Consultar precios y datos de productos</text>
+    <text x="16" y="105" class="method">Seleccionar productos para seguimiento</text>
+    <text x="16" y="130" class="method">Componentes: FarmerDashboard, ProductCatalog</text>
+  </g>
+  <g transform="translate(75 565)">
+    <rect width="545" height="130" rx="8" class="boundary"/>
+    <text x="16" y="25" class="stereo">«boundary»</text><text x="16" y="49" class="className">PriceHistory</text>
+    <line x1="0" y1="60" x2="545" y2="60" class="divider"/>
+    <text x="16" y="82" class="method">Consultar series, rango y estadísticas</text>
+    <text x="16" y="105" class="method">Componente: PriceHistory</text>
+  </g>
+  <g transform="translate(75 735)">
+    <rect width="545" height="130" rx="8" class="boundary"/>
+    <text x="16" y="25" class="stereo">«boundary»</text><text x="16" y="49" class="className">AlertNotificationView</text>
+    <line x1="0" y1="60" x2="545" y2="60" class="divider"/>
+    <text x="16" y="82" class="method">Visualizar alerta y posponer/restaurar</text>
+    <text x="16" y="105" class="method">Simulador de notificación push</text>
+  </g>
+  <g transform="translate(75 910)">
+    <rect width="545" height="130" rx="8" class="boundary"/>
+    <text x="16" y="25" class="stereo">«boundary»</text><text x="16" y="49" class="className">IncomeCalculatorView</text>
+    <line x1="0" y1="60" x2="545" y2="60" class="divider"/>
+      <text x="16" y="82" class="method">Calcular y comparar escenarios de ingreso</text>
+      <text x="16" y="105" class="method">IncomeCalculatorView y CalculatorModal</text>
+  </g>
+  <g transform="translate(75 1085)">
+    <rect width="545" height="150" rx="8" class="boundary"/>
+    <text x="16" y="25" class="stereo">«boundary»</text><text x="16" y="49" class="className">PublicarOfertaView / OfertasMarketplaceView</text>
+    <line x1="0" y1="60" x2="545" y2="60" class="divider"/>
+    <text x="16" y="82" class="method">Publicar, editar y consultar ofertas</text>
+    <text x="16" y="105" class="method">Ver contacto y ubicación del agricultor</text>
+    <text x="16" y="130" class="method">Componentes: PublicarOfertaView, OfertasMarketplaceView</text>
+  </g>
+  <g transform="translate(75 1350)">
+    <rect width="545" height="130" rx="8" class="boundary"/>
+    <text x="16" y="25" class="stereo">«boundary»</text><text x="16" y="49" class="className">AdminDashboardView / AdminCatalogView</text>
+    <line x1="0" y1="60" x2="545" y2="60" class="divider"/>
+    <text x="16" y="82" class="method">Gestionar usuarios, ofertas, precios y catálogo</text>
+    <text x="16" y="105" class="method">Componentes de administración</text>
+  </g>
+
+  <!-- Control classes -->
+  <g transform="translate(850 220)">
+    <rect width="510" height="130" rx="8" class="control"/>
+    <text x="16" y="25" class="stereo">«control»</text><text x="16" y="49" class="className">AutenticacionControl</text>
+    <line x1="0" y1="60" x2="510" y2="60" class="divider"/>
+    <text x="16" y="82" class="method">Resolver usuario y rol; registrar; cerrar sesión</text>
+    <text x="16" y="105" class="method">Funciones de AWS Amplify Auth / Cognito</text>
+  </g>
+  <g transform="translate(850 385)">
+    <rect width="510" height="150" rx="8" class="control"/>
+    <text x="16" y="25" class="stereo">«control»</text><text x="16" y="49" class="className">CatalogoPreciosControl</text>
+    <line x1="0" y1="60" x2="510" y2="60" class="divider"/>
+    <text x="16" y="82" class="method">Obtener productos y actualizar precio oficial</text>
+    <text x="16" y="105" class="method">Activar / desactivar producto</text>
+    <text x="16" y="130" class="method">lambdaGetProducts, lambdaUpdateProductPrice, lambdaToggleProductStatus</text>
+  </g>
+  <g transform="translate(850 565)">
+    <rect width="510" height="130" rx="8" class="control"/>
+    <text x="16" y="25" class="stereo">«control»</text><text x="16" y="49" class="className">HistorialPreciosControl</text>
+    <line x1="0" y1="60" x2="510" y2="60" class="divider"/>
+    <text x="16" y="82" class="method">Obtener histórico por cultivo y rango (3M/6M/1A)</text>
+    <text x="16" y="105" class="method">lambdaGetHistoricalPrices</text>
+  </g>
+  <g transform="translate(850 735)">
+    <rect width="510" height="130" rx="8" class="control"/>
+    <text x="16" y="25" class="stereo">«control»</text><text x="16" y="49" class="className">GestionAlertaLocal</text>
+    <line x1="0" y1="60" x2="510" y2="60" class="divider"/>
+    <text x="16" y="82" class="method">Presentar alerta de demostración y posponerla</text>
+    <text x="16" y="105" class="method">Sin servicio de alertas en lambdaService</text>
+  </g>
+  <g transform="translate(850 910)">
+    <rect width="510" height="130" rx="8" class="control"/>
+    <text x="16" y="25" class="stereo">«control»</text><text x="16" y="49" class="className">CalculadoraIngresosControl</text>
+    <line x1="0" y1="60" x2="510" y2="60" class="divider"/>
+    <text x="16" y="82" class="method">Calcular total y comparar precio actual/histórico/manual</text>
+    <text x="16" y="105" class="method">lambdaCalculateIncome</text>
+  </g>
+  <g transform="translate(850 1085)">
+    <rect width="510" height="150" rx="8" class="control"/>
+    <text x="16" y="25" class="stereo">«control»</text><text x="16" y="49" class="className">OfertasControl</text>
+    <line x1="0" y1="60" x2="510" y2="60" class="divider"/>
+    <text x="16" y="82" class="method">Consultar, publicar, editar y eliminar ofertas</text>
+    <text x="16" y="105" class="method">Filtrar ofertas del agricultor por teléfono</text>
+    <text x="16" y="130" class="method">lambdaGetOffers, lambdaPublishOffer, updateOffer</text>
+  </g>
+  <g transform="translate(850 1350)">
+    <rect width="510" height="130" rx="8" class="control"/>
+    <text x="16" y="25" class="stereo">«control»</text><text x="16" y="49" class="className">AdministracionControl</text>
+    <line x1="0" y1="60" x2="510" y2="60" class="divider"/>
+    <text x="16" y="82" class="method">Gestionar usuarios, moderar ofertas y consejo del día</text>
+    <text x="16" y="105" class="method">Funciones de AdminDashboardView y lambdaService</text>
+  </g>
+
+  <!-- Entity classes -->
+  <g transform="translate(1600 220)">
+    <rect width="510" height="130" rx="8" class="entity"/>
+    <text x="16" y="25" class="stereo">«entity externa»</text><text x="16" y="49" class="className">CuentaCognito</text>
+    <line x1="0" y1="60" x2="510" y2="60" class="divider"/>
+    <text x="16" y="82" class="field">name · email · phone_number</text>
+    <text x="16" y="105" class="field">custom:role · custom:location</text>
+  </g>
+  <g transform="translate(1600 385)">
+    <rect width="510" height="150" rx="8" class="entity"/>
+    <text x="16" y="25" class="stereo">«entity»</text><text x="16" y="49" class="className">Product</text>
+    <line x1="0" y1="60" x2="510" y2="60" class="divider"/>
+    <text x="16" y="82" class="field">id · name · category · variety · currentPrice · unit</text>
+    <text x="16" y="105" class="field">status · market · trend · change24h</text>
+    <text x="16" y="130" class="field">minPriceWeek · maxPriceWeek · isSelected</text>
+  </g>
+  <g transform="translate(1600 565)">
+    <rect width="510" height="130" rx="8" class="entity"/>
+    <text x="16" y="25" class="stereo">«entity»</text><text x="16" y="49" class="className">HistoricalDataSet</text>
+    <line x1="0" y1="60" x2="510" y2="60" class="divider"/>
+    <text x="16" y="82" class="field">range · averagePrice · maxPrice · minPrice</text>
+    <text x="16" y="105" class="field">comparisonText · points</text>
+  </g>
+  <g transform="translate(1600 720)">
+    <rect width="510" height="110" rx="8" class="entity"/>
+    <text x="16" y="25" class="stereo">«entity»</text><text x="16" y="49" class="className">PricePoint</text>
+    <line x1="0" y1="60" x2="510" y2="60" class="divider"/>
+    <text x="16" y="84" class="field">month · price · isMax · isMin</text>
+  </g>
+  <g transform="translate(1600 855)">
+    <rect width="510" height="175" rx="8" class="entity"/>
+    <text x="16" y="25" class="stereo">«entity»</text><text x="16" y="49" class="className">AlertNotification</text>
+    <line x1="0" y1="60" x2="510" y2="60" class="divider"/>
+    <text x="16" y="82" class="field">id · crop · percentageChange · message · timestamp</text>
+    <text x="16" y="105" class="field">status · currentPrice · yesterdayPrice</text>
+    <text x="16" y="130" class="field">recommendation · recoveryDays · chartPoints</text>
+    <text x="16" y="155" class="field">La vista usa MOCK_ALERT y estado local</text>
+  </g>
+  <g transform="translate(1600 1055)">
+    <rect width="510" height="110" rx="8" class="entity"/>
+    <text x="16" y="25" class="stereo">«entity / DTO»</text><text x="16" y="49" class="className">IncomeResult</text>
+    <line x1="0" y1="60" x2="510" y2="60" class="divider"/>
+    <text x="16" y="84" class="field">kilos · pricePerKg · totalIncome · formattedTotal</text>
+  </g>
+  <g transform="translate(1600 1190)">
+    <rect width="510" height="175" rx="8" class="entity"/>
+    <text x="16" y="25" class="stereo">«entity»</text><text x="16" y="49" class="className">MarketplaceOffer</text>
+    <line x1="0" y1="60" x2="510" y2="60" class="divider"/>
+    <text x="16" y="82" class="field">id · cropName · quantity · unit · expectedPriceKg</text>
+    <text x="16" y="105" class="field">availableDate · expirationDate · status</text>
+    <text x="16" y="130" class="field">farmerName · farmerPhone · location</text>
+    <text x="16" y="155" class="field">Datos de contacto embebidos en la oferta</text>
+  </g>
+  <g transform="translate(1600 1390)">
+    <rect width="510" height="110" rx="8" class="entity"/>
+    <text x="16" y="25" class="stereo">«entity»</text><text x="16" y="49" class="className">AdminUser</text>
+    <line x1="0" y1="60" x2="510" y2="60" class="divider"/>
+    <text x="16" y="84" class="field">id · name · email · role · isActive</text>
+  </g>
+  <g transform="translate(1600 1525)">
+    <rect width="510" height="85" rx="8" class="entity"/>
+    <text x="16" y="25" class="stereo">«entity»</text><text x="115" y="25" class="className">HarvestTip</text>
+    <line x1="0" y1="35" x2="510" y2="35" class="divider"/>
+    <text x="16" y="62" class="field">content: String</text>
+  </g>
+
+  <!-- Cardinalities / relation labels -->
+  <text x="1863" y="710" class="edgeLabel">1 contiene 1..*</text>
+  <text x="1420" y="1088" class="edgeLabel">calcula</text>
+  <text x="1570" y="1680" class="subtitle">UserRole = Agricultor | Comprador | Administrador · ProductStatus = active | inactive</text>
+
+  <rect x="60" y="1700" width="2080" height="105" rx="12" class="note"/>
+  <text x="82" y="1730" class="className">Alcance y fidelidad del modelo</text>
+  <text x="82" y="1756" class="legend">Los controles representan casos de uso agrupados; en el código se implementan como funciones en App.tsx / lambdaService.ts, no como clases TypeScript.</text>
+  <text x="82" y="1779" class="legend">Alerta es demo (MOCK_ALERT); alertas/ofertas guardan cultivo como texto; oferta embebe datos del agricultor; el consejo se almacena como String.</text>
+  <line x1="90" y1="1825" x2="160" y2="1825" class="dep"/><text x="174" y="1830" class="legend">dependencia / uso</text>
+  <line x1="360" y1="1825" x2="430" y2="1825" class="comp"/><text x="444" y="1830" class="legend">composición</text>
+</svg>

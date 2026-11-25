@@ -1,0 +1,89 @@
+classDiagram
+direction LR
+
+namespace Boundary {
+  class PublicarOfertaView {
+    <<boundary>>
+    cropName: string
+    quantity: string
+    unit: string
+    expectedPriceKg: string
+    availableDate: string
+    expirationDate: string
+    farmerName: string
+    farmerPhone: string
+    additionalPhone: string
+    farmerLocation: string
+    productImageUrl: string
+    +capturarDatosOferta()
+    +validarFormulario()
+    +enviarOferta()
+    +mostrarConfirmacion()
+  }
+}
+
+namespace Control {
+  class lambdaPublishOffer {
+    <<control>>
+    +validarDatosOferta()
+    +crearMarketplaceOffer()
+    +insertarEnMemoria()
+    +devolver201()
+  }
+  class lambdaGetOffers {
+    <<control>>
+    +obtenerOfertasDisponiblesNoVencidas()
+  }
+}
+
+namespace Entity {
+  class MarketplaceOfferInput {
+    <<entity>>
+    +cropName: string
+    +quantity: number
+    +unit: string
+    +expectedPriceKg: number
+    +availableDate: string
+    +expirationDate: string
+    +productImageUrl: string
+    +farmerName: string
+    +farmerPhone: string
+    +additionalPhone: string
+    +location: string
+  }
+  class MarketplaceOffer {
+    <<entity>>
+    +id: string
+    +cropName: string
+    +quantity: number
+    +unit: string
+    +expectedPriceKg: number
+    +availableDate: string
+    +expirationDate: string
+    +status: string
+    +farmerName: string
+    +farmerPhone: string
+    +additionalPhone: string
+    +location: string
+    +createdAt: string
+  }
+  class memoryOffers {
+    <<entity>>
+    +items: MarketplaceOffer[]
+  }
+}
+
+PublicarOfertaView ..> MarketplaceOfferInput : construye datos del formulario
+PublicarOfertaView ..> lambdaPublishOffer : publica oferta nueva
+PublicarOfertaView ..> lambdaGetOffers : carga referencia de mercado
+lambdaPublishOffer ..> MarketplaceOfferInput : valida entrada
+lambdaPublishOffer ..> MarketplaceOffer : genera id, estado y fecha
+lambdaPublishOffer --> memoryOffers : unshift(oferta)
+lambdaGetOffers ..> memoryOffers : filtra ofertas
+lambdaGetOffers ..> MarketplaceOffer : devuelve disponibles
+
+note for MarketplaceOffer "cropName y datos del agricultor se guardan como texto; no hay relación por id con Product o Usuario."
+note for MarketplaceOfferInput "Alias TypeScript MarketplaceOfferInput basado en Pick; se representa como DTO, no como clase runtime."
+note for MarketplaceOfferInput "productImageUrl y additionalPhone son opcionales; unit usa Kg o Toneladas."
+note for MarketplaceOffer "status usa Disponible o Vendido."
+note for memoryOffers "Variable de colección en lambdaService.ts; estado temporal, no base de datos ni almacenamiento persistente."

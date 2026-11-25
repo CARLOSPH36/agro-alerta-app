@@ -33,6 +33,12 @@ Resources:
     Properties:
       CodeUri: ./
       Handler: app.handler
+      Environment:
+        Variables:
+          PRECIOS_TABLE: !Ref PreciosTable
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref PreciosTable
       Events:
         GetProducts:
           Type: Api

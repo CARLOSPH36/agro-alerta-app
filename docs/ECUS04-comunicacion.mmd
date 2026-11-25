@@ -1,0 +1,28 @@
+flowchart LR
+  agricultor["agricultor: Agricultor<br/>«actor»"]
+  ui["calculadora: CalculadoraIngresosUI<br/>«boundary»<br/>IncomeCalculatorView / CalculatorModal"]
+  control["calculo: CalculoEscenariosControl<br/>«control conceptual»<br/>scenarioRows"]
+  producto["producto: Product<br/>«entity»"]
+  escenarios["escenarios: EscenarioIngreso[]<br/>«entity local»"]
+  llamada["lambdaCalculateIncome()<br/>«función TypeScript»"]
+  handler["handler / lambdaCalculateIncome()<br/>«AWS Lambda»"]
+  resultado["resultado: ResultadoCalculo<br/>«respuesta inline»"]
+
+  agricultor -->|"1: Ingresa kilos y activa escenarios"| ui
+  ui -->|"1.1: Construye escenarios localmente"| control
+  control -->|"1.1.1: Lee currentPrice"| producto
+  control -->|"1.1.2: Calcula kilos × precio"| escenarios
+  ui -->|"2: handleCalculate(kilos, currentPrice)"| llamada
+  llamada -->|"2.1: POST /calculator/income"| handler
+  handler -->|"2.1.1: Calcula total para precio actual"| resultado
+  resultado -.->|"2.2: Respuesta HTTP"| llamada
+  llamada -.->|"2.3: Resuelve la llamada"| ui
+  escenarios -.->|"3: Presenta filas calculadas localmente"| ui
+  ui -->|"4: Muestra resultados y confirmación"| agricultor
+
+  classDef boundary fill:#eef6ff,stroke:#3674aa,color:#17241b,stroke-width:2px
+  classDef control fill:#fff6e6,stroke:#bd7d19,color:#17241b,stroke-width:2px
+  classDef entity fill:#eff8ef,stroke:#4a8a50,color:#17241b,stroke-width:2px
+  class ui boundary
+  class control,llamada,handler control
+  class producto,escenarios,resultado entity
