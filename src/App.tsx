@@ -169,7 +169,7 @@ export default function App() {
           </div>
         )}
 
-        {isRoleLoaded && userRole !== null && activeScreen === 'dashboard' && (
+        {isRoleLoaded && userRole !== null && activeScreen === 'dashboard' && activeProduct !== null && (
           <FarmerDashboard
             products={products}
             activeProduct={activeProduct}
@@ -178,14 +178,14 @@ export default function App() {
           />
         )}
 
-        {isRoleLoaded && activeScreen === 'history' && (
+        {isRoleLoaded && activeScreen === 'history' && activeProduct !== null && (
           <PriceHistory
             product={activeProduct}
             onNavigate={handleNavigate}
           />
         )}
 
-        {isRoleLoaded && activeScreen === 'calculator' && (
+        {isRoleLoaded && activeScreen === 'calculator' && activeProduct !== null && (
           <IncomeCalculatorView
             products={products}
             product={activeProduct}
@@ -193,7 +193,6 @@ export default function App() {
             onNavigate={handleNavigate}
           />
         )}
-
         {isRoleLoaded && activeScreen === 'catalog' && (
           <ProductCatalog
             products={products}
