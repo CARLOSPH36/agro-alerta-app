@@ -366,9 +366,6 @@ export async function lambdaGetProducts(): Promise<LambdaResponse<Product[]>> {
   try {
     const response = await fetch(`${API_URL}/products`, {
       method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-      }
     });
 
     if (!response.ok) {

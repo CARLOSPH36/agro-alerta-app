@@ -11,17 +11,30 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     try {
         const path = event.resource;
         const method = event.httpMethod;
+        const corsHeaders = {
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token",
+            "Access-Control-Allow-Methods": "OPTIONS,GET,POST,PUT,DELETE"
+        };
+
+        if (method === 'OPTIONS') {
+            return {
+                statusCode: 200,
+                headers: corsHeaders,
+                body: JSON.stringify({ message: "CORS OK" }),
+            };
+        }
 
         // Enrutador básico
-          if (path === '/products' && method === 'GET') {
+        if (path === '/products' && method === 'GET') {
             try {
                 // Escanear la tabla de DynamoDB
                 const command = new ScanCommand({ TableName: tableName });
                 const response = await docClient.send(command);
-                
+
                 // Formatear los datos para el frontend
                 const dbProducts = response.Items || [];
-                
+
                 // Si la tabla está vacía, devolvemos los datos de prueba (mock)
                 if (dbProducts.length === 0) {
                     const responseMock = await lambdaGetProducts(); // Tu función anterior
