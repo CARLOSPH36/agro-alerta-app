@@ -50,13 +50,19 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
                     id: item.productoId,
                     name: item.productoNombre || item.productoId,
                     category: "Agrícola",
-                    currentPrice: item.precio_kg,
+                    currentPrice: item.precio_kg || 0,
                     trend: "stable",
                     change24h: 0,
                     unit: "Kg",
                     isSelected: true,
                     notes: `Mercado: ${item.mercado}`,
-                    lastUpdated: item.fecha
+                    lastUpdated: item.fecha,
+                    // 👇 AGREGAMOS ESTOS CAMPOS POR DEFECTO PARA EVITAR EL CRASH 👇
+                    minPrice: item.precio_kg || 0,
+                    maxPrice: item.precio_kg || 0,
+                    price7Days: item.precio_kg || 0,
+                    priceHistory: [], // Arreglo vacío para que los gráficos no fallen
+                    variation: 0
                 }));
 
                 return {

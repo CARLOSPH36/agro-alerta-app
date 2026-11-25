@@ -26,11 +26,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
   const [harvestTipError, setHarvestTipError] = useState(false);
 
   if (!activeProduct) {
-    return (
-      <div className="flex items-center justify-center h-screen">
-        <p className="text-xl font-bold text-gray-600">Cargando precios desde MIDAGRI...</p>
-      </div>
-    );
+    return <div className="p-8 text-center">Cargando datos del MIDAGRI...</div>;
   }
   useEffect(() => {
     let isMounted = true;
@@ -171,7 +167,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
                   <span>{p.name}</span>
                   <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${isCurrent ? 'bg-white/20 text-white' : 'bg-[#e8f0e6] text-[#206c25]'
                     }`}>
-                    S/ {p.currentPrice.toFixed(2)}
+                    S/ {(p.currentPrice || 0).toFixed(2)}
                   </span>
                 </button>
               );
@@ -229,7 +225,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
           </span>
           <div className="flex items-baseline gap-1 mt-0.5">
             <span className="text-[38px] leading-[44px] text-[#006b17] font-extrabold tracking-tight">
-              S/ {activeProduct.currentPrice.toFixed(2)}
+              S/ {(activeProduct.currentPrice || 0).toFixed(2)}
             </span>
             <span className="text-[16px] text-[#3f4a3c] font-semibold">
               / {activeProduct.unit}
@@ -271,7 +267,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
               Rango de la semana
             </span>
             <span className="text-sm font-bold text-[#161d17]">
-              S/ {activeProduct.minPriceWeek.toFixed(2)} - S/ {activeProduct.maxPriceWeek.toFixed(2)}
+              S/ {(activeProduct.minPriceWeek || 0).toFixed(2)} - S/ {(activeProduct.maxPriceWeek || 0).toFixed(2)}
             </span>
           </div>
           {/* Decorative Sparkline */}
@@ -403,7 +399,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
               <div className="grid grid-cols-2 gap-3">
                 <div className="bg-[#f4fcf2] p-3 rounded-xl border border-[#dde5db]">
                   <span className="text-[11px] text-[#6f7a6b] font-medium">Este Año (2024)</span>
-                  <span className="block text-[22px] font-bold text-[#006b17]">S/ {activeProduct.currentPrice.toFixed(2)}</span>
+                  <span className="block text-[22px] font-bold text-[#006b17]">S/ {(activeProduct.currentPrice || 0).toFixed(2)}</span>
                   <span className="text-[10px] text-[#206c25]">Soles por {activeProduct.unit}</span>
                 </div>
                 <div className="bg-[#eef6ec] p-3 rounded-xl border border-[#dde5db]">

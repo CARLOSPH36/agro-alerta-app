@@ -11,25 +11,11 @@ interface AuthModalsProps {
 type AuthMode = 'signIn' | 'signUp';
 
 const getFriendlyErrorMessage = (error: unknown): string => {
-  const errorName = error instanceof Error ? error.name : '';
-
-  switch (errorName) {
-    case 'UsernameExistsException':
-      return 'Ya existe una cuenta con este correo. Inicia sesión o usa otro correo.';
-    case 'NotAuthorizedException':
-      return 'El correo o la contraseña no son correctos. Revisa tus datos e inténtalo de nuevo.';
-    case 'UserNotFoundException':
-      return 'No encontramos una cuenta con este correo. Revisa el dato o crea una cuenta.';
-    case 'CodeMismatchException':
-    case 'ExpiredCodeException':
-      return 'El código ingresado no es válido o ya venció. Revisa el correo e inténtalo otra vez.';
-    case 'InvalidPasswordException':
-      return 'La contraseña no cumple los requisitos de seguridad. Prueba con una más segura.';
-    case 'LimitExceededException':
-      return 'Se hicieron demasiados intentos. Espera un momento antes de volver a intentarlo.';
-    default:
-      return 'No pudimos completar la solicitud. Verifica tu conexión e inténtalo de nuevo.';
+  console.error("ERROR RAW DE COGNITO:", error); // Para la consola
+  if (error instanceof Error) {
+    return `Error: ${error.name} - ${error.message}`;
   }
+  return `Error desconocido: ${String(error)}`;
 };
 
 export const AuthModals: React.FC<AuthModalsProps> = ({
