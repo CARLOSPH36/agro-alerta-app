@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "Backend Serverless para Alerta Agro",
   "main": "app.js",
+  "scripts": {
+    "build": "tsc"
+    },
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.1176.0",
     "@aws-sdk/lib-dynamodb": "^3.1176.0",
@@ -10,7 +13,8 @@
     "axios": "^1.21.1",
     "axios-cookiejar-support": "^6.0.5",
     "cheerio": "^1.2.0",
-    "tough-cookie": "^6.1.0"
+    "tough-cookie": "^6.1.0",
+    "unpdf": "^1.7.0"
   },
   "devDependencies": {
     "@types/aws-lambda": "^8.10.130",

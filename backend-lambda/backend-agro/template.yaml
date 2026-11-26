@@ -5,7 +5,7 @@ Description: >
 
 Globals:
   Function:
-    Timeout: 10
+    Timeout: 15
     MemorySize: 128
     Runtime: nodejs22.x
     Architectures:
@@ -18,6 +18,8 @@ Resources:
       StageName: Prod
       Cors:
         AllowMethods: "'GET,POST,OPTIONS'"
+        # Buena práctica: restringir el origen en producción.
+        # AllowOrigin: "'https://agro-alerta-app.vercel.app'"
         AllowOrigin: "'*'"
 
   AlertaAgroFunction:
@@ -28,6 +30,7 @@ Resources:
         Minify: true
         Target: "es2020"
         Sourcemap: true
+        ExternalModules: []
         EntryPoints:
           - app.ts
     Properties:
@@ -52,20 +55,30 @@ Resources:
             RestApiId: !Ref AlertaAgroApi
             Path: /calculator/income
             Method: post
+
   ScraperFunction:
     Type: AWS::Serverless::Function
     Metadata:
       BuildMethod: esbuild
       BuildProperties:
         Minify: true
-        Target: "es2020"
-        Sourcemap: true
+        Target: "es2022"
+        Sourcemap: false
+        Format: esm
+        OutExtension:
+          - .js=.mjs
+        Banner:
+          - js=import { createRequire } from 'module'; const require = createRequire(import.meta.url);
         EntryPoints:
           - scraperMidagri.ts
     Properties:
       CodeUri: ./
       Handler: scraperMidagri.handler
-      Timeout: 60
+      Timeout: 300
+      MemorySize: 1024
+      Environment:
+        Variables:
+          PRECIOS_TABLE: !Ref PreciosTable # Asegúrate de que coincida con tu código
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref PreciosTable
@@ -73,9 +86,12 @@ Resources:
         ScheduleEvent:
           Type: Schedule
           Properties:
-            Schedule: "rate(1 day)"
+            Schedule: "cron(0 22,1 * * ? *)" # 17:00 y 20:00 Lima (22:00 y 01:00 UTC)
   PreciosTable:
     Type: AWS::DynamoDB::Table
+    # ¡Protección contra borrado accidental!
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
       TableName: Precios
       AttributeDefinitions:
@@ -89,6 +105,10 @@ Resources:
         - AttributeName: fecha
           KeyType: RANGE
       BillingMode: PAY_PER_REQUEST
+      # Cifrado explícito (buena práctica de seguridad)
+      SSESpecification:
+        SSEEnabled: true
+
 Outputs:
   ApiUrl:
     Description: "URL de la API Gateway"
