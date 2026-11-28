@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { fetchUserAttributes } from 'aws-amplify/auth';
-import { ActiveScreen, MarketplaceOffer } from '../types';
+import { ActiveScreen, MarketplaceOffer, Product } from '../types';
 import { lambdaGetOffers, lambdaPublishOffer, updateOffer } from '../api/lambdaService';
 
 interface PublicarOfertaViewProps {
   onNavigate: (screen: ActiveScreen) => void;
+  products: Product[];
   offerToEdit?: MarketplaceOffer | null;
   onOfferSaved?: () => void;
 }
@@ -31,6 +32,7 @@ const defaultExpirationDate = () => {
 
 export const PublicarOfertaView: React.FC<PublicarOfertaViewProps> = ({
   onNavigate,
+  products,
   offerToEdit,
   onOfferSaved
 }) => {
@@ -119,10 +121,10 @@ export const PublicarOfertaView: React.FC<PublicarOfertaViewProps> = ({
   const referencePrices = referenceOffers.map((offer) => offer.expectedPriceKg);
   const marketPriceStats = referencePrices.length > 0
     ? {
-        min: Math.min(...referencePrices),
-        average: referencePrices.reduce((sum, price) => sum + price, 0) / referencePrices.length,
-        max: Math.max(...referencePrices)
-      }
+      min: Math.min(...referencePrices),
+      average: referencePrices.reduce((sum, price) => sum + price, 0) / referencePrices.length,
+      max: Math.max(...referencePrices)
+    }
     : null;
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -134,7 +136,7 @@ export const PublicarOfertaView: React.FC<PublicarOfertaViewProps> = ({
     const quantityValue = Number(quantity);
     const priceValue = Number(expectedPriceKg);
     if (!Number.isFinite(quantityValue) || quantityValue <= 0 ||
-        !Number.isFinite(priceValue) || priceValue <= 0) {
+      !Number.isFinite(priceValue) || priceValue <= 0) {
       setErrorMessage('Ingresa una cantidad y un precio mayores que cero.');
       return;
     }
@@ -202,9 +204,14 @@ export const PublicarOfertaView: React.FC<PublicarOfertaViewProps> = ({
             onChange={(event) => setCropName(event.target.value)}
             className="min-h-12 w-full rounded-xl border border-[#cbd6c8] bg-[#fbfdf9] px-4 text-base outline-none focus:border-[#28852e] focus:ring-2 focus:ring-[#28852e]/20"
           >
-            <option value="Papa Amarilla">Papa</option>
-            <option value="Maíz Choclo">Maíz</option>
-            <option value="Espárrago Verde">Espárrago</option>
+            {products.map((product) => (
+              <option key={product.id} value={product.name}>
+                {product.name}
+              </option>
+            ))}
+            {cropName && !products.some((product) => product.name === cropName) && (
+              <option value={cropName}>{cropName}</option>
+            )}
           </select>
         </label>
 

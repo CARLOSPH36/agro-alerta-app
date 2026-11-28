@@ -241,6 +241,7 @@ export default function App() {
         {isRoleLoaded && activeScreen === 'publish-offer' && (
           <PublicarOfertaView
             onNavigate={handleNavigate}
+            products={products}
             offerToEdit={offerToEdit}
             onOfferSaved={() => setOfferToEdit(null)}
           />
