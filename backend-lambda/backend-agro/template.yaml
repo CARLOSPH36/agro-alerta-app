@@ -79,14 +79,28 @@ Resources:
       Environment:
         Variables:
           PRECIOS_TABLE: !Ref PreciosTable # Asegúrate de que coincida con tu código
+          PREFERENCIAS_TABLE: !Ref PreferenciasAlertasTable
+          USER_POOL_ID: us-east-1_gYBNrYzyA
+          REMITENTE_ALERTAS: carlosph36@gmail.com
+          UMBRAL_ALERTA_PCT: "10"
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref PreciosTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref PreferenciasAlertasTable
+        - Statement:
+            - Effect: Allow
+              Action: ses:SendEmail
+              Resource: "*"
+            - Effect: Allow
+              Action: cognito-idp:ListUsers
+              Resource: !Sub "arn:aws:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/us-east-1_gYBNrYzyA"
       Events:
         ScheduleEvent:
           Type: Schedule
           Properties:
             Schedule: "cron(0 22,1 * * ? *)" # 17:00 y 20:00 Lima (22:00 y 01:00 UTC)
+
   PreciosTable:
     Type: AWS::DynamoDB::Table
     # ¡Protección contra borrado accidental!
@@ -109,6 +123,21 @@ Resources:
       SSESpecification:
         SSEEnabled: true
 
+  PreferenciasAlertasTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: PreferenciasAlertas
+      AttributeDefinitions:
+        - AttributeName: userId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: userId
+          KeyType: HASH
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
 Outputs:
   ApiUrl:
     Description: "URL de la API Gateway"

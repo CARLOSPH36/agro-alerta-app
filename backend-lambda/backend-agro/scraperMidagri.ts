@@ -3,7 +3,9 @@ import axios from 'axios';
 import * as cheerio from 'cheerio';
 import { getDocumentProxy } from 'unpdf';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient, PutCommand, GetCommand } from '@aws-sdk/lib-dynamodb';
+import { DynamoDBDocumentClient, PutCommand, GetCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
+import { CognitoIdentityProviderClient, ListUsersCommand } from '@aws-sdk/client-cognito-identity-provider';
+import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
 
 // -----------------------------------------------------------------------------
 // Configuración
@@ -13,6 +15,8 @@ const REGION_AWS = process.env.AWS_REGION || 'us-east-1';
 
 const ddbClient = new DynamoDBClient({ region: REGION_AWS });
 const docClient = DynamoDBDocumentClient.from(ddbClient);
+const cognito = new CognitoIdentityProviderClient({ region: REGION_AWS });
+const ses = new SESv2Client({ region: REGION_AWS });
 
 const URL_LISTADO = 'https://www.gob.pe/institucion/midagri/informes-publicaciones?sort_by=recent';
 const PATRON_PUBLICACION = /^\/institucion\/midagri\/informes-publicaciones\/\d+-reporte-de-ingreso-y-precios-en-el-gran-mercado-mayorista-de-lima-gmml/;
@@ -206,6 +210,110 @@ async function descargarYParsearPDF(url: string): Promise<string | null> {
   }
 }
 
+interface Variacion {
+  nombre: string;
+  precioAnterior: number;
+  precioHoy: number;
+  pct: number;
+}
+
+function parseFecha(f: string): number {
+  const [d, m, y] = f.split('/').map(Number);
+  return Date.UTC(y, m - 1, d);
+}
+
+async function detectarVariaciones(productos: PrecioProducto[], fechaHoy: string): Promise<Variacion[]> {
+  const umbral = Number(process.env.UMBRAL_ALERTA_PCT || '10');
+  const variaciones: Variacion[] = [];
+
+  for (const p of productos) {
+    const res = await docClient.send(
+      new QueryCommand({
+        TableName: TABLE_NAME,
+        KeyConditionExpression: 'productoId = :id',
+        ExpressionAttributeValues: { ':id': p.productoId },
+      })
+    );
+    const anteriores = (res.Items || []).filter((i) => parseFecha(i.fecha) < parseFecha(fechaHoy));
+    if (anteriores.length === 0) continue;
+
+    const previo = anteriores.reduce((a, b) => (parseFecha(a.fecha) > parseFecha(b.fecha) ? a : b));
+    const anterior = Number(previo.precio_kg);
+    if (!anterior) continue;
+
+    const pct = ((p.precioHoy - anterior) / anterior) * 100;
+    if (Math.abs(pct) >= umbral) {
+      variaciones.push({ nombre: p.productoNombre, precioAnterior: anterior, precioHoy: p.precioHoy, pct });
+    }
+  }
+  return variaciones;
+}
+
+// Todos los usuarios de Cognito, menos quienes desactivaron las alertas (sin registro = habilitadas)
+async function listarDestinatarios(): Promise<string[]> {
+  const poolId = process.env.USER_POOL_ID;
+  const tabla = process.env.PREFERENCIAS_TABLE;
+  if (!poolId || !tabla) return [];
+
+  const correos: string[] = [];
+  let token: string | undefined;
+  do {
+    const res = await cognito.send(new ListUsersCommand({ UserPoolId: poolId, PaginationToken: token }));
+    for (const u of res.Users || []) {
+      const email = u.Attributes?.find((a) => a.Name === 'email')?.Value;
+      const sub = u.Attributes?.find((a) => a.Name === 'sub')?.Value;
+      if (!email || !sub) continue;
+
+      const pref = await docClient.send(new GetCommand({ TableName: tabla, Key: { userId: sub } }));
+      if (pref.Item?.alertasHabilitadas === false) continue;
+      correos.push(email);
+    }
+    token = res.PaginationToken;
+  } while (token);
+
+  return correos;
+}
+
+async function enviarAlertas(variaciones: Variacion[], fechaHoy: string): Promise<void> {
+  const remitente = process.env.REMITENTE_ALERTAS;
+  if (!remitente) {
+    console.warn('[Alertas] Falta REMITENTE_ALERTAS.');
+    return;
+  }
+
+  const destinatarios = await listarDestinatarios();
+  console.log(`[Alertas] ${variaciones.length} variaciones, ${destinatarios.length} destinatarios`);
+
+  const lineas = variaciones.map((v) => {
+    const flecha = v.pct > 0 ? '▲' : '▼';
+    const signo = v.pct > 0 ? '+' : '';
+    return `${flecha} ${v.nombre}: S/ ${v.precioAnterior.toFixed(2)} → S/ ${v.precioHoy.toFixed(2)} (${signo}${v.pct.toFixed(1)}%)`;
+  });
+  const cuerpo =
+    `Variaciones de precio detectadas el ${fechaHoy} en el Gran Mercado Mayorista de Lima:\n\n` +
+    `${lineas.join('\n')}\n\n` +
+    `Puedes desactivar estos avisos desde la sección Alertas de la app.`;
+
+  for (const correo of destinatarios) {
+    try {
+      await ses.send(
+        new SendEmailCommand({
+          FromEmailAddress: remitente,
+          Destination: { ToAddresses: [correo] },
+          Content: {
+            Simple: {
+              Subject: { Data: `Alerta Agro: cambios de precio del ${fechaHoy}`, Charset: 'UTF-8' },
+              Body: { Text: { Data: cuerpo, Charset: 'UTF-8' } },
+            },
+          },
+        })
+      );
+      console.log(`[Alertas] Enviado a ${correo}`);
+    } catch (error: any) {
+      console.warn(`[Alertas] No se pudo enviar a ${correo}: ${error.message}`);
+    }
+  }
+}
 // -----------------------------------------------------------------------------
 // Handler
 // -----------------------------------------------------------------------------
@@ -214,6 +322,13 @@ export const handler: Handler = async (event, context) => {
 
   try {
     const fechaHoy = getFechaHoy();
+    if (event?.pruebaAlerta) {
+      await enviarAlertas(
+        [{ nombre: 'Producto de prueba', precioAnterior: 1.0, precioHoy: 1.2, pct: 20 }],
+        fechaHoy
+      );
+      return { statusCode: 200, body: JSON.stringify({ message: 'Alerta de prueba procesada' }) };
+    }
     console.log(`[Fecha] Hoy es: ${fechaHoy}`);
 
     const urlPDF = await obtenerUrlPDFMasReciente();
@@ -249,14 +364,13 @@ export const handler: Handler = async (event, context) => {
         body: JSON.stringify({ message: 'No se encontró ningún producto en el PDF' }),
       };
     }
-
+    const nuevos: PrecioProducto[] = [];
     let guardados = 0;
     for (const p of productos) {
       if (await yaExisteEnDynamoDB(p.productoId, fechaHoy)) {
         console.log(`[Saltar] Ya existe ${p.productoId} en ${fechaHoy}.`);
         continue;
       }
-
       await docClient.send(
         new PutCommand({
           TableName: TABLE_NAME,
@@ -274,8 +388,14 @@ export const handler: Handler = async (event, context) => {
       );
       console.log(`[Éxito] ${p.productoNombre}: S/ ${p.precioHoy}`);
       guardados++;
+      nuevos.push(p);
     }
-
+    try {
+      const variaciones = await detectarVariaciones(nuevos, fechaHoy);
+      if (variaciones.length > 0) await enviarAlertas(variaciones, fechaHoy);
+    } catch (error: any) {
+      console.error('[Alertas] Error procesando alertas:', error.message);
+    }
     return {
       statusCode: 200,
       body: JSON.stringify({
