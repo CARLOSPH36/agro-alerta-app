@@ -113,7 +113,7 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Buscar producto por nombre (ej. Papa, Maíz, Espárrago)..."
+            placeholder="Buscar producto por nombre (ej. Papa, Camote, Yuca)..."
             className="w-full bg-transparent text-xs text-[#161d17] placeholder:text-[#6f7a6b] focus:outline-none"
           />
           {searchQuery && (

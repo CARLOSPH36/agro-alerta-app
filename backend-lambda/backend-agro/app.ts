@@ -63,6 +63,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
                     id: item.productoId,
                     name: item.productoNombre || item.productoId,
                     imageUrl: `/productos/${item.productoId}.jpg`,
+                    status: "active",
                     category: "Agrícola",
                     currentPrice: item.precio_kg || 0,
                     trend: "stable",
