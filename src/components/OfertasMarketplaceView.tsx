@@ -19,22 +19,23 @@ const formatDate = (date: string) => {
   return Number.isNaN(parsedDate.getTime())
     ? date
     : parsedDate.toLocaleDateString('es-PE', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric'
-      });
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    });
 };
+
+const toProductId = (name: string) =>
+  name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_|_$/g, '');
 
 const getProductImage = (offer: MarketplaceOffer) => {
   if (offer.productImageUrl) return offer.productImageUrl;
-  const product = offer.cropName.toLowerCase();
-  if (product.includes('papa')) {
-    return 'https://images.unsplash.com/photo-1518977676601-b53f82aba655?w=800&auto=format&fit=crop&q=80';
-  }
-  if (product.includes('maíz') || product.includes('maiz')) {
-    return 'https://images.unsplash.com/photo-1551754655-cd27e38d2076?w=800&auto=format&fit=crop&q=80';
-  }
-  return 'https://images.unsplash.com/photo-1471193945509-9ad0617afabf?w=800&auto=format&fit=crop&q=80';
+  return `/productos/${toProductId(offer.cropName)}.jpg`;
 };
 
 const getWhatsAppPhone = (phone: string) => {
@@ -123,9 +124,9 @@ export const OfertasMarketplaceView: React.FC<OfertasMarketplaceViewProps> = ({
   const displayedOffers = userRole === 'Agricultor' || !normalizedSearch
     ? offers
     : offers.filter((offer) =>
-        offer.cropName.toLocaleLowerCase('es').includes(normalizedSearch) ||
-        offer.location.toLocaleLowerCase('es').includes(normalizedSearch)
-      );
+      offer.cropName.toLocaleLowerCase('es').includes(normalizedSearch) ||
+      offer.location.toLocaleLowerCase('es').includes(normalizedSearch)
+    );
 
   return (
     <section className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 pb-28 pt-20 md:max-w-xl">
@@ -198,6 +199,10 @@ export const OfertasMarketplaceView: React.FC<OfertasMarketplaceViewProps> = ({
               alt={`${offer.cropName} ofrecido por ${offer.farmerName}`}
               loading="lazy"
               className="mb-4 h-44 w-full rounded-2xl object-cover"
+              onError={(e) => {
+                e.currentTarget.onerror = null;
+                e.currentTarget.src = '/alerta-agro-logo.svg';
+              }}
             />
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -239,10 +244,9 @@ export const OfertasMarketplaceView: React.FC<OfertasMarketplaceViewProps> = ({
                 <dt className="text-sm text-[#6f7a6b]">
                   Estado
                 </dt>
-                <dd className={`text-base font-bold ${
-                  offer.status === 'Vendido' ? 'text-[#6f7a6b]' :
-                  offer.expirationDate < today() ? 'text-[#b45309]' : 'text-[#206c25]'
-                }`}>
+                <dd className={`text-base font-bold ${offer.status === 'Vendido' ? 'text-[#6f7a6b]' :
+                    offer.expirationDate < today() ? 'text-[#b45309]' : 'text-[#206c25]'
+                  }`}>
                   {offer.status === 'Vendido'
                     ? 'Vendido'
                     : offer.expirationDate < today() ? 'Vencida' : 'Disponible'}
