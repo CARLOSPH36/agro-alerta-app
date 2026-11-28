@@ -62,6 +62,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
                 const formattedProducts = Array.from(latestProductsMap.values()).map(item => ({
                     id: item.productoId,
                     name: item.productoNombre || item.productoId,
+                    imageUrl: `/productos/${item.productoId}.jpg`,
                     category: "Agrícola",
                     currentPrice: item.precio_kg || 0,
                     trend: "stable",

@@ -119,6 +119,10 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({
                   <img
                     src={crop.imageUrl}
                     alt={crop.name}
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = '/alerta-agro-logo.svg';
+                    }}
                     className="w-full h-full object-cover"
                   />
                 </div>
@@ -145,14 +149,12 @@ export const ProductCatalog: React.FC<ProductCatalogProps> = ({
                   className="peer sr-only"
                 />
                 <div
-                  className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors shadow-sm ${
-                    isChecked ? 'bg-[#006b17]' : 'bg-[#e8f0e6] border border-[#bfcab9]'
-                  }`}
+                  className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors shadow-sm ${isChecked ? 'bg-[#006b17]' : 'bg-[#e8f0e6] border border-[#bfcab9]'
+                    }`}
                 >
                   <span
-                    className={`material-symbols-outlined text-[18px] ${
-                      isChecked ? 'text-white' : 'text-transparent'
-                    }`}
+                    className={`material-symbols-outlined text-[18px] ${isChecked ? 'text-white' : 'text-transparent'
+                      }`}
                   >
                     check
                   </span>
