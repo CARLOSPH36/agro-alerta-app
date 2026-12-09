@@ -241,9 +241,9 @@ export default function App() {
         {isRoleLoaded && activeScreen === 'publish-offer' && (
           <PublicarOfertaView
             onNavigate={handleNavigate}
-            products={products}
             offerToEdit={offerToEdit}
             onOfferSaved={() => setOfferToEdit(null)}
+            products={products.filter(p => p.isSelected)} // <-- AQUÍ ESTÁ LA MAGIA
           />
         )}
 

@@ -36,6 +36,8 @@ export const PublicarOfertaView: React.FC<PublicarOfertaViewProps> = ({
   offerToEdit,
   onOfferSaved
 }) => {
+  console.log("PRODUCTOS QUE LLEGAN A PUBLICAR:", products);
+  return <h1 style={{color: 'red', fontSize: '50px', textAlign: 'center', marginTop: '100px'}}>¡ESTA ES LA VISTA DE PUBLICAR!</h1>;
   const [farmerName, setFarmerName] = useState('');
   const [farmerPhone, setFarmerPhone] = useState('');
   const [additionalPhone, setAdditionalPhone] = useState('');
@@ -44,7 +46,7 @@ export const PublicarOfertaView: React.FC<PublicarOfertaViewProps> = ({
   const [activeOffers, setActiveOffers] = useState<MarketplaceOffer[]>([]);
   const [isLoadingMarketReference, setIsLoadingMarketReference] = useState(true);
   const [marketReferenceError, setMarketReferenceError] = useState<string | null>(null);
-  const [cropName, setCropName] = useState('Papa Amarilla');
+  const [cropName, setCropName] = useState('');
   const [quantity, setQuantity] = useState('');
   const [unit, setUnit] = useState<MarketplaceOffer['unit']>('Kg');
   const [expectedPriceKg, setExpectedPriceKg] = useState('');

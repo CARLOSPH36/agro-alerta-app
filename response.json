@@ -1,0 +1,1 @@
+{"statusCode":500,"body":"{\"message\":\"Error al procesar el scraping del MIDAGRI\",\"error\":\"connect ETIMEDOUT 200.115.22.248:80\"}"}
