@@ -37,7 +37,6 @@ export const PublicarOfertaView: React.FC<PublicarOfertaViewProps> = ({
   onOfferSaved
 }) => {
   console.log("PRODUCTOS QUE LLEGAN A PUBLICAR:", products);
-  return <h1 style={{color: 'red', fontSize: '50px', textAlign: 'center', marginTop: '100px'}}>¡ESTA ES LA VISTA DE PUBLICAR!</h1>;
   const [farmerName, setFarmerName] = useState('');
   const [farmerPhone, setFarmerPhone] = useState('');
   const [additionalPhone, setAdditionalPhone] = useState('');
