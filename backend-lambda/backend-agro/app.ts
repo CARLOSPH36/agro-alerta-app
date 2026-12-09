@@ -69,7 +69,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
                     trend: "stable",
                     change24h: 0,
                     unit: "Kg",
-                    isSelected: true,
+                    isSelected: false,
                     notes: `Mercado: ${item.mercado} | Fecha: ${item.fecha}`,
                     lastUpdated: item.fecha,
                     minPrice: item.precio_kg || 0,
