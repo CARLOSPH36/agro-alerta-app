@@ -57,6 +57,18 @@ Resources:
             RestApiId: !Ref AlertaAgroApi
             Path: /calculator/income
             Method: post
+        GetOffers:
+          Type: Api
+          Properties:
+            RestApiId: !Ref AlertaAgroApi
+            Path: /offers
+            Method: get
+        PostOffers:
+          Type: Api
+          Properties:
+            RestApiId: !Ref AlertaAgroApi
+            Path: /offers
+            Method: post
 
   ScraperFunction:
     Type: AWS::Serverless::Function
