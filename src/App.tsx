@@ -67,40 +67,47 @@ export default function App() {
   };
 
   useEffect(() => {
+    // 👇 ESTA LÍNEA ES LA MAGIA: Si no está autenticado, no hace nada 👇
+    if (!isAuthenticated) return;
+
     async function loadBackendData() {
       try {
-        // 1. Traemos los productos de la API
         const res = await lambdaGetProducts();
-
-        // 2. Traemos las preferencias del usuario desde Cognito
-        const attributes = await fetchUserAttributes();
-        const savedProductsStr = attributes['custom:productos'];
-        const selectedIds: string[] = savedProductsStr ? JSON.parse(savedProductsStr) : [];
-
-        if (res.body && res.body.length > 0) {
-          // 3. Aplicamos la selección
-          const productsWithSelection = res.body.map(p => ({
-            ...p,
-            isSelected: selectedIds.length > 0 ? selectedIds.includes(p.id) : p.isSelected
-          }));
-
-          setProducts(productsWithSelection);
-
-          const firstSelected = productsWithSelection.find(p => p.isSelected);
-          setActiveProduct(firstSelected || productsWithSelection[0]);
-        } else {
+        if (!res.body || res.body.length === 0) {
           setProducts([]);
           setActiveProduct(null);
+          return;
         }
+
+        let selectedIds: string[] = [];
+        try {
+          const attributes = await fetchUserAttributes();
+          const savedProductsStr = attributes['custom:productos'];
+          if (savedProductsStr) {
+            selectedIds = JSON.parse(savedProductsStr);
+          }
+        } catch (cognitoError) {
+          console.warn("No se pudo leer la selección de Cognito:", cognitoError);
+        }
+
+        const productsWithSelection = res.body.map(p => ({
+          ...p,
+          isSelected: selectedIds.length > 0 ? selectedIds.includes(p.id) : p.isSelected
+        }));
+
+        setProducts(productsWithSelection);
+        const firstSelected = productsWithSelection.find(p => p.isSelected);
+        setActiveProduct(firstSelected || productsWithSelection[0]);
+
       } catch (err) {
-        console.error('Error loading products from AWS Lambda:', err);
+        console.error('Error cargando datos del backend:', err);
         setProducts([]);
         setActiveProduct(null);
       }
     }
-    loadBackendData();
-  }, []);
 
+    loadBackendData();
+  }, [isAuthenticated]); // 👈 IMPORTANTE: Agregamos isAuthenticated aquí
 
   // Sincronizar el producto activo cuando cambia la selección en la pestaña Productos
   useEffect(() => {
