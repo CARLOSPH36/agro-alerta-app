@@ -1,7 +1,7 @@
 import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { lambdaCalculateIncome, lambdaGetProducts } from './lambdaService';
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { DynamoDBDocumentClient, ScanCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
+import { DynamoDBDocumentClient, ScanCommand, PutCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 
 const client = new DynamoDBClient({});
 const docClient = DynamoDBDocumentClient.from(client);
@@ -12,6 +12,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
     try {
         const path = event.resource;
         const method = event.httpMethod;
+
         const corsHeaders = {
             "Access-Control-Allow-Origin": "*",
             "Access-Control-Allow-Headers": "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token",
@@ -26,7 +27,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
             };
         }
 
-        // Enrutador básico
+        // 1. RUTA PARA PRODUCTOS (GET)
         if (path === '/products' && method === 'GET') {
             try {
                 const command = new ScanCommand({ TableName: tableName });
@@ -37,16 +38,14 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
                     const responseMock = await lambdaGetProducts();
                     return {
                         statusCode: responseMock.statusCode,
-                        headers: responseMock.headers,
+                        headers: { ...corsHeaders, ...responseMock.headers },
                         body: JSON.stringify(responseMock.body),
                     };
                 }
 
-                // Lógica para agrupar y obtener solo el registro MÁS RECIENTE por producto
                 const latestProductsMap = new Map();
                 dbProducts.forEach(item => {
                     const existing = latestProductsMap.get(item.productoId);
-                    // Comparamos fechas para quedarnos con la más nueva
                     if (!existing) {
                         latestProductsMap.set(item.productoId, item);
                     } else {
@@ -86,7 +85,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
                     body: JSON.stringify(formattedProducts),
                 };
             } catch (error) {
-                console.error("Error leyendo de DynamoDB:", error);
+                console.error("Error leyendo productos:", error);
                 return {
                     statusCode: 500,
                     headers: corsHeaders,
@@ -94,20 +93,16 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
                 };
             }
         }
-        // --- AQUÍ EMPIEZA EL CÓDIGO NUEVO PARA OFERTAS ---
 
-        // Ruta para obtener ofertas (GET)
+        // 2. RUTA PARA OBTENER OFERTAS (GET)
         if (path === '/offers' && method === 'GET') {
             try {
-                const command = new ScanCommand({ TableName: 'Ofertas' });
+                const command = new ScanCommand({ TableName: offersTableName });
                 const response = await docClient.send(command);
-
-                // 👇 AQUÍ ESTÁ LA MAGIA: Mapeamos ofertaId a id 👇
                 const mappedOffers = (response.Items || []).map(item => ({
                     ...item,
                     id: item.ofertaId
                 }));
-
                 return {
                     statusCode: 200,
                     headers: corsHeaders,
@@ -123,11 +118,10 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
             }
         }
 
-        // Ruta para publicar oferta (POST)
+        // 3. RUTA PARA PUBLICAR OFERTA (POST)
         if (path === '/offers' && method === 'POST') {
             try {
                 const body = JSON.parse(event.body || '{}');
-
                 if (!body.cropName || !body.quantity || !body.expectedPriceKg) {
                     return {
                         statusCode: 400,
@@ -144,7 +138,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
                 };
 
                 const command = new PutCommand({
-                    TableName: 'Ofertas',
+                    TableName: offersTableName,
                     Item: newOffer,
                 });
 
@@ -165,21 +159,21 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
             }
         }
 
-        // --- RUTA PARA ACTUALIZAR OFERTA (PUT) ---
+        // 4. RUTA PARA ACTUALIZAR OFERTA (PUT)
         if (path === '/offers' && method === 'PUT') {
             try {
                 const body = JSON.parse(event.body || '{}');
-                const { ofertaId, ...updateData } = body;
+                const { ofertaId, id, ...updateData } = body; // Acepta ofertaId o id
+                const targetId = ofertaId || id;
 
-                if (!ofertaId) {
+                if (!targetId) {
                     return {
                         statusCode: 400,
                         headers: corsHeaders,
-                        body: JSON.stringify({ message: "Falta el ofertaId" }),
+                        body: JSON.stringify({ message: "Falta el ID de la oferta" }),
                     };
                 }
 
-                // Armamos la expresión de actualización dinámica
                 const updateExpression = Object.keys(updateData)
                     .map(key => `#${key} = :${key}`)
                     .join(', ');
@@ -195,8 +189,8 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
                 }, {} as Record<string, any>);
 
                 const command = new UpdateCommand({
-                    TableName: 'Ofertas',
-                    Key: { ofertaId },
+                    TableName: offersTableName,
+                    Key: { ofertaId: targetId },
                     UpdateExpression: `set ${updateExpression}`,
                     ExpressionAttributeNames: expressionAttributeNames,
                     ExpressionAttributeValues: expressionAttributeValues,
@@ -204,11 +198,11 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
                 });
 
                 const response = await docClient.send(command);
-
+                
                 return {
                     statusCode: 200,
                     headers: corsHeaders,
-                    body: JSON.stringify(response.Attributes),
+                    body: JSON.stringify({ ...response.Attributes, id: response.Attributes?.ofertaId }),
                 };
             } catch (error) {
                 console.error("Error actualizando oferta:", error);
@@ -219,30 +213,30 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
                 };
             }
         }
-        // --- FIN DEL CÓDIGO NUEVO ---
 
-
+        // 5. RUTA PARA CALCULADORA (POST)
         if (path === '/calculator/income' && method === 'POST') {
             const body = JSON.parse(event.body || '{}');
             const response = await lambdaCalculateIncome(body.kilos, body.pricePerKg);
             return {
                 statusCode: response.statusCode,
-                headers: response.headers,
+                headers: corsHeaders,
                 body: JSON.stringify(response.body),
             };
         }
 
         return {
             statusCode: 404,
+            headers: corsHeaders,
             body: JSON.stringify({ message: "Ruta no encontrada" }),
         };
 
     } catch (error) {
-        console.error(error);
+        console.error("Error interno:", error);
         return {
             statusCode: 500,
-            body: JSON.stringify({ message: "Error interno" }),
+            headers: { "Access-Control-Allow-Origin": "*" },
+            body: JSON.stringify({ message: "Error interno del servidor" }),
         };
     }
 };
-

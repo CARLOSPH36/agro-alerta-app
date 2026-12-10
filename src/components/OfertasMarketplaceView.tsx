@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { fetchUserAttributes } from 'aws-amplify/auth';
 import { MarketplaceOffer, UserRole } from '../types';
-import { lambdaGetFarmerOffers, lambdaGetOffers, updateOffer } from '../api/lambdaService';
+import { lambdaGetAllOffers, lambdaGetFarmerOffers, lambdaGetOffers, updateOffer } from '../api/lambdaService';
 
 interface OfertasMarketplaceViewProps {
   userRole: UserRole | null;
@@ -60,6 +60,7 @@ export const OfertasMarketplaceView: React.FC<OfertasMarketplaceViewProps> = ({
   const [updatingOfferId, setUpdatingOfferId] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [activeTab, setActiveTab] = useState<'activas' | 'historial'>('activas');
 
   useEffect(() => {
     let isMounted = true;
@@ -127,13 +128,19 @@ export const OfertasMarketplaceView: React.FC<OfertasMarketplaceViewProps> = ({
   };
 
   const normalizedSearch = searchQuery.trim().toLocaleLowerCase('es');
-  const displayedOffers = userRole === 'Agricultor' || !normalizedSearch
-    ? offers
-    : offers.filter((offer) =>
+
+  // 1. Primero filtramos por la pestaña seleccionada (Activas o Vendidas)
+  const baseOffers = activeTab === 'activas'
+    ? offers.filter(o => o.status === 'Disponible')
+    : offers.filter(o => o.status === 'Vendido');
+
+  // 2. Luego aplicamos el filtro de búsqueda (si es que hay uno)
+  const displayedOffers = (userRole === 'Agricultor' || !normalizedSearch)
+    ? baseOffers
+    : baseOffers.filter((offer) =>
       offer.cropName.toLocaleLowerCase('es').includes(normalizedSearch) ||
       offer.location.toLocaleLowerCase('es').includes(normalizedSearch)
     );
-
   return (
     <section className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 pb-28 pt-20 md:max-w-xl">
       <header className="space-y-2">
@@ -149,6 +156,27 @@ export const OfertasMarketplaceView: React.FC<OfertasMarketplaceViewProps> = ({
             : 'Encuentra productos disponibles y contacta directamente con sus agricultores.'}
         </p>
       </header>
+
+      <div className="flex gap-2 mb-2">
+        <button
+          onClick={() => setActiveTab('activas')}
+          className={`flex-1 py-2 rounded-xl font-bold text-sm transition-colors ${activeTab === 'activas'
+              ? 'bg-[#28852e] text-white shadow-md'
+              : 'bg-[#e8f0e6] text-[#596557] hover:bg-[#dce6d9]'
+            }`}
+        >
+          Mis Ofertas Activas
+        </button>
+        <button
+          onClick={() => setActiveTab('historial')}
+          className={`flex-1 py-2 rounded-xl font-bold text-sm transition-colors ${activeTab === 'historial'
+              ? 'bg-[#28852e] text-white shadow-md'
+              : 'bg-[#e8f0e6] text-[#596557] hover:bg-[#dce6d9]'
+            }`}
+        >
+          Historial de Ventas
+        </button>
+      </div>
 
       {successMessage && (
         <p role="status" className="rounded-xl bg-[#f4fcf2] p-3 text-sm font-semibold text-[#206c25]">
