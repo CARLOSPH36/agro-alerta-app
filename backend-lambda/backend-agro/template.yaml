@@ -42,6 +42,8 @@ Resources:
       Policies:
         - DynamoDBReadPolicy:
             TableName: !Ref PreciosTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref OfertasTable # <-- AGREGA ESTAS DOS LÍNEAS
       Events:
         GetProducts:
           Type: Api
@@ -100,6 +102,17 @@ Resources:
           Type: Schedule
           Properties:
             Schedule: "cron(0 22,1 * * ? *)" # 17:00 y 20:00 Lima (22:00 y 01:00 UTC)
+  OfertasTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: Ofertas
+      AttributeDefinitions:
+        - AttributeName: ofertaId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: ofertaId
+          KeyType: HASH
+      BillingMode: PAY_PER_REQUEST
 
   PreciosTable:
     Type: AWS::DynamoDB::Table

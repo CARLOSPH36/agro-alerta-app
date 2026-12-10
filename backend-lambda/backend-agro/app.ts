@@ -1,11 +1,12 @@
 import { APIGatewayProxyEvent, APIGatewayProxyResult } from 'aws-lambda';
 import { lambdaCalculateIncome, lambdaGetProducts } from './lambdaService';
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { DynamoDBDocumentClient, ScanCommand } from "@aws-sdk/lib-dynamodb";
+import { DynamoDBDocumentClient, ScanCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
 
 const client = new DynamoDBClient({});
 const docClient = DynamoDBDocumentClient.from(client);
 const tableName = process.env.PRECIOS_TABLE;
+const offersTableName = process.env.OFERTAS_TABLE || 'Ofertas';
 
 export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayProxyResult> => {
     try {
@@ -93,28 +94,92 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
                 };
             }
         }
+        // --- AQUÍ EMPIEZA EL CÓDIGO NUEVO PARA OFERTAS ---
 
-        if (path === '/calculator/income' && method === 'POST') {
-            const body = JSON.parse(event.body || '{}');
-            const response = await lambdaCalculateIncome(body.kilos, body.pricePerKg);
-            return {
-                statusCode: response.statusCode,
-                headers: response.headers,
-                body: JSON.stringify(response.body),
-            };
+        // Ruta para obtener ofertas (GET)
+        if (path === '/offers' && method === 'GET') {
+            try {
+                const command = new ScanCommand({ TableName: 'Ofertas' });
+                const response = await docClient.send(command);
+                return {
+                    statusCode: 200,
+                    headers: corsHeaders,
+                    body: JSON.stringify(response.Items || []),
+                };
+            } catch (error) {
+                console.error("Error leyendo ofertas:", error);
+                return {
+                    statusCode: 500,
+                    headers: corsHeaders,
+                    body: JSON.stringify({ message: "Error al obtener ofertas" }),
+                };
+            }
         }
 
-        return {
-            statusCode: 404,
-            body: JSON.stringify({ message: "Ruta no encontrada" }),
-        };
+        // Ruta para publicar oferta (POST)
+        if (path === '/offers' && method === 'POST') {
+            try {
+                const body = JSON.parse(event.body || '{}');
 
-    } catch (error) {
-        console.error(error);
+                if (!body.cropName || !body.quantity || !body.expectedPriceKg) {
+                    return {
+                        statusCode: 400,
+                        headers: corsHeaders,
+                        body: JSON.stringify({ message: "Faltan datos obligatorios" }),
+                    };
+                }
+
+                const newOffer = {
+                    ofertaId: `oferta-${Date.now()}`,
+                    ...body,
+                    createdAt: new Date().toISOString(),
+                };
+
+                const command = new PutCommand({
+                    TableName: 'Ofertas',
+                    Item: newOffer,
+                });
+
+                await docClient.send(command);
+
+                return {
+                    statusCode: 201,
+                    headers: corsHeaders,
+                    body: JSON.stringify(newOffer),
+                };
+            } catch (error) {
+                console.error("Error guardando oferta:", error);
+                return {
+                    statusCode: 500,
+                    headers: corsHeaders,
+                    body: JSON.stringify({ message: "Error al guardar la oferta" }),
+                };
+            }
+        }
+        // --- FIN DEL CÓDIGO NUEVO ---
+    
+
+        if (path === '/calculator/income' && method === 'POST') {
+        const body = JSON.parse(event.body || '{}');
+        const response = await lambdaCalculateIncome(body.kilos, body.pricePerKg);
         return {
-            statusCode: 500,
-            body: JSON.stringify({ message: "Error interno" }),
+            statusCode: response.statusCode,
+            headers: response.headers,
+            body: JSON.stringify(response.body),
         };
     }
+
+    return {
+        statusCode: 404,
+        body: JSON.stringify({ message: "Ruta no encontrada" }),
+    };
+
+} catch (error) {
+    console.error(error);
+    return {
+        statusCode: 500,
+        body: JSON.stringify({ message: "Error interno" }),
+    };
+}
 };
 

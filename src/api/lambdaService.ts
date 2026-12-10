@@ -154,24 +154,36 @@ type MarketplaceOfferInput = Pick<
   | 'additionalPhone'
   | 'location'
 >;
-
 export async function lambdaGetOffers(): Promise<LambdaResponse<MarketplaceOffer[]>> {
-  const start = performance.now();
-  await new Promise((resolve) => setTimeout(resolve, 220));
-  const duration = Math.round(performance.now() - start);
+  const API_URL = 'https://pftoqs4x47.execute-api.us-east-1.amazonaws.com/Prod';
 
-  return {
-    statusCode: 200,
-    headers: { 'Content-Type': 'application/json' },
-    body: memoryOffers
-      .filter((offer) =>
-        offer.status === 'Disponible' &&
-        isIsoDate(offer.expirationDate) &&
-        offer.expirationDate >= getLocalDateIso()
-      )
-      .map((offer) => ({ ...offer })),
-    lambdaMeta: createLambdaMeta('fn_GetMarketplaceOffers', duration)
-  };
+  try {
+    const response = await fetch(`${API_URL}/offers`, {
+      method: 'GET'
+    });
+
+    if (!response.ok) {
+      throw new Error(`Error HTTP: ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    return {
+      statusCode: response.status,
+      headers: { 'Content-Type': 'application/json' },
+      body: data,
+      lambdaMeta: {
+        requestId: 'aws-live-request',
+        functionName: 'AlertaAgroFunction',
+        executionTimeMs: 0,
+        billingDurationMs: 0,
+        memoryUsedMb: 128
+      }
+    };
+  } catch (error) {
+    console.error("Error obteniendo ofertas de AWS:", error);
+    throw error;
+  }
 }
 
 export async function lambdaGetAllOffers(): Promise<LambdaResponse<MarketplaceOffer[]>> {
@@ -264,39 +276,39 @@ export async function lambdaGetFarmerOffers(
 export async function lambdaPublishOffer(
   input: MarketplaceOfferInput
 ): Promise<LambdaResponse<MarketplaceOffer>> {
-  const start = performance.now();
-  await new Promise((resolve) => setTimeout(resolve, 280));
-  const duration = Math.round(performance.now() - start);
+  const API_URL = 'https://pftoqs4x47.execute-api.us-east-1.amazonaws.com/Prod';
 
-  if (
-    !input.cropName.trim() ||
-    !Number.isFinite(input.quantity) ||
-    input.quantity <= 0 ||
-    !Number.isFinite(input.expectedPriceKg) ||
-    input.expectedPriceKg <= 0 ||
-    !['Kg', 'Toneladas'].includes(input.unit) ||
-    !isIsoDate(input.availableDate) ||
-    !isIsoDate(input.expirationDate) ||
-    input.expirationDate < getLocalDateIso() ||
-    input.expirationDate < input.availableDate
-  ) {
-    throw new Error('Los datos de la oferta no son válidos.');
+  try {
+    const response = await fetch(`${API_URL}/offers`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(input)
+    });
+
+    if (!response.ok) {
+      throw new Error(`Error HTTP: ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    return {
+      statusCode: response.status,
+      headers: { 'Content-Type': 'application/json' },
+      body: data,
+      lambdaMeta: {
+        requestId: 'aws-live-request',
+        functionName: 'AlertaAgroFunction',
+        executionTimeMs: 0,
+        billingDurationMs: 0,
+        memoryUsedMb: 128
+      }
+    };
+  } catch (error) {
+    console.error("Error publicando oferta en AWS:", error);
+    throw error;
   }
-
-  const offer: MarketplaceOffer = {
-    ...input,
-    status: 'Disponible',
-    id: `off-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    createdAt: new Date().toISOString().slice(0, 10)
-  };
-  memoryOffers.unshift(offer);
-
-  return {
-    statusCode: 201,
-    headers: { 'Content-Type': 'application/json' },
-    body: { ...offer },
-    lambdaMeta: createLambdaMeta('fn_PublishMarketplaceOffer', duration)
-  };
 }
 
 type MarketplaceOfferUpdate = Partial<
