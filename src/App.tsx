@@ -45,6 +45,8 @@ export default function App() {
       const rawRole = attributes['custom:role'];
       const role = parseUserRole(rawRole);
 
+
+
       if (role) {
         setUserRole(role);
         setActiveScreen(role === 'Administrador' ? 'adminDashboard' : initialScreen);
@@ -67,7 +69,6 @@ export default function App() {
   };
 
   useEffect(() => {
-    // 👇 ESTA LÍNEA ES LA MAGIA: Si no está autenticado, no hace nada 👇
     if (!isAuthenticated) return;
 
     async function loadBackendData() {
@@ -83,6 +84,10 @@ export default function App() {
         try {
           const attributes = await fetchUserAttributes();
           const savedProductsStr = attributes['custom:productos'];
+
+          // 👇 AGREGA ESTA LÍNEA PARA DEBUGUEAR 👇
+          console.log("ATRIBUTOS DE COGNITO (Productos):", attributes);
+
           if (savedProductsStr) {
             selectedIds = JSON.parse(savedProductsStr);
           }
@@ -106,8 +111,8 @@ export default function App() {
       }
     }
 
-    loadBackendData();
-  }, [isAuthenticated]); // 👈 IMPORTANTE: Agregamos isAuthenticated aquí
+      loadBackendData();
+  }, [isAuthenticated]); // <-- Esta línea debe quedar limpia, sin texto raro al lado
 
   // Sincronizar el producto activo cuando cambia la selección en la pestaña Productos
   useEffect(() => {
