@@ -76,15 +76,21 @@ export const OfertasMarketplaceView: React.FC<OfertasMarketplaceViewProps> = ({
 
     const loadOffers = async () => {
       try {
+        // 1. Siempre traemos todas las ofertas reales de AWS (esto ya funciona)
+        const response = await lambdaGetOffers();
+        let allOffers = response.body || [];
+
+        // 2. Si es Agricultor, filtramos solo las ofertas que coincidan con su teléfono
         if (userRole === 'Agricultor') {
           const attributes = await fetchUserAttributes();
           const farmerPhone = attributes.phone_number ?? '';
-          const response = await lambdaGetFarmerOffers(farmerPhone);
-          if (isMounted) setOffers(response.body);
-        } else {
-          const response = await lambdaGetOffers();
-          if (isMounted) setOffers(response.body);
+
+          allOffers = allOffers.filter((offer: any) =>
+            offer.farmerPhone === farmerPhone
+          );
         }
+
+        if (isMounted) setOffers(allOffers);
       } catch (error: unknown) {
         console.error('Error loading marketplace offers:', error);
         if (isMounted) {
@@ -245,7 +251,7 @@ export const OfertasMarketplaceView: React.FC<OfertasMarketplaceViewProps> = ({
                   Estado
                 </dt>
                 <dd className={`text-base font-bold ${offer.status === 'Vendido' ? 'text-[#6f7a6b]' :
-                    offer.expirationDate < today() ? 'text-[#b45309]' : 'text-[#206c25]'
+                  offer.expirationDate < today() ? 'text-[#b45309]' : 'text-[#206c25]'
                   }`}>
                   {offer.status === 'Vendido'
                     ? 'Vendido'

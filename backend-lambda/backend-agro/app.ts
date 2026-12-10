@@ -132,6 +132,7 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
                 const newOffer = {
                     ofertaId: `oferta-${Date.now()}`,
                     ...body,
+                    status: 'Disponible',
                     createdAt: new Date().toISOString(),
                 };
 
