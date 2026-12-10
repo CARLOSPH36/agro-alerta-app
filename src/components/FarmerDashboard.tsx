@@ -25,9 +25,6 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
   const [isHarvestTipLoading, setIsHarvestTipLoading] = useState(true);
   const [harvestTipError, setHarvestTipError] = useState(false);
 
-  if (!activeProduct) {
-    return <div className="p-8 text-center">Cargando datos del MIDAGRI...</div>;
-  }
   useEffect(() => {
     let isMounted = true;
 
@@ -48,10 +45,19 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
     };
   }, []);
 
+  if (!activeProduct) {
+    return <div className="p-8 text-center">Cargando datos del MIDAGRI...</div>;
+  }
+
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3000);
   };
+
+
+  if (!activeProduct) {
+    return <div className="p-8 text-center">Cargando datos del MIDAGRI...</div>;
+  }
 
   // Only active products in catalog
   const activeProducts = products.filter((p) => p.status === 'active');
@@ -160,8 +166,8 @@ export const FarmerDashboard: React.FC<FarmerDashboardProps> = ({
                   type="button"
                   onClick={() => onSelectProduct(p)}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all shadow-sm ${isCurrent
-                      ? 'bg-[#006b17] text-white shadow-md scale-[1.02]'
-                      : 'bg-white text-[#3f4a3c] border border-[#dde5db] hover:bg-[#e8f0e6]'
+                    ? 'bg-[#006b17] text-white shadow-md scale-[1.02]'
+                    : 'bg-white text-[#3f4a3c] border border-[#dde5db] hover:bg-[#e8f0e6]'
                     }`}
                 >
                   <span>{p.name}</span>

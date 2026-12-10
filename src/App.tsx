@@ -86,6 +86,23 @@ export default function App() {
     loadBackendData();
   }, []); // <-- Corregido: ahora sí cierra el useEffect
 
+    // Sincronizar el producto activo cuando cambia la selección en la pestaña Productos
+  useEffect(() => {
+    const selectedProducts = products.filter(p => p.isSelected);
+    
+    if (selectedProducts.length > 0) {
+      // Si el producto activo actual ya no está seleccionado, cambiamos al primero de los seleccionados
+      if (!activeProduct || !selectedProducts.some(p => p.id === activeProduct.id)) {
+        setActiveProduct(selectedProducts[0]);
+      }
+    } else {
+      // Si no hay nada seleccionado, mostramos el primero de la lista general para no dejar la pantalla en blanco
+      if (!activeProduct && products.length > 0) {
+        setActiveProduct(products[0]);
+      }
+    }
+  }, [products, activeProduct]);
+
   const handleToggleProductSelection = (productId: string) => {
     setProducts((prev) =>
       prev.map((prod) =>
@@ -171,7 +188,7 @@ export default function App() {
 
         {isRoleLoaded && userRole !== null && activeScreen === 'dashboard' && activeProduct !== null && (
           <FarmerDashboard
-            products={products}
+            products={products.filter(p => p.isSelected)}
             activeProduct={activeProduct}
             onSelectProduct={setActiveProduct}
             onNavigate={handleNavigate}
