@@ -55,6 +55,13 @@ export const PublicarOfertaView: React.FC<PublicarOfertaViewProps> = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
+    if (products.length > 0 && !cropName) {
+      setCropName(products[0].name);
+    }
+  }, [products, cropName]);
+
+
+  useEffect(() => {
     let isMounted = true;
 
     if (offerToEdit) {
@@ -145,10 +152,21 @@ export const PublicarOfertaView: React.FC<PublicarOfertaViewProps> = ({
       return;
     }
 
+    // 👇 RED DE SEGURIDAD PARA EL ERROR 400 👇
+    let safeCropName = cropName;
+    if (!safeCropName && products.length > 0) {
+      safeCropName = products[0].name; // Toma el primer producto si el estado está vacío
+    }
+    if (!safeCropName) {
+      setErrorMessage('Por favor, selecciona un producto válido.');
+      return;
+    }
+    // 👆 FIN DE LA RED DE SEGURIDAD 👆
+
     setIsPublishing(true);
     try {
       const offerData = {
-        cropName,
+        cropName: safeCropName, // <-- Usamos la variable segura
         quantity: quantityValue,
         unit,
         expectedPriceKg: priceValue,
