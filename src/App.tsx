@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { fetchUserAttributes, getCurrentUser, signOut } from 'aws-amplify/auth';
+import { fetchUserAttributes, getCurrentUser, signOut, updateUserAttributes } from 'aws-amplify/auth';
 import { Product, ActiveScreen, MarketplaceOffer, UserRole } from './types';
 import { lambdaGetProducts } from './api/lambdaService';
 import { Header } from './components/Header';
@@ -69,10 +69,25 @@ export default function App() {
   useEffect(() => {
     async function loadBackendData() {
       try {
+        // 1. Traemos los productos de la API
         const res = await lambdaGetProducts();
+
+        // 2. Traemos las preferencias del usuario desde Cognito
+        const attributes = await fetchUserAttributes();
+        const savedProductsStr = attributes['custom:productos'];
+        const selectedIds: string[] = savedProductsStr ? JSON.parse(savedProductsStr) : [];
+
         if (res.body && res.body.length > 0) {
-          setProducts(res.body); // <-- Corregido: ahora sí guarda la lista
-          setActiveProduct(res.body[0]);
+          // 3. Aplicamos la selección
+          const productsWithSelection = res.body.map(p => ({
+            ...p,
+            isSelected: selectedIds.length > 0 ? selectedIds.includes(p.id) : p.isSelected
+          }));
+
+          setProducts(productsWithSelection);
+
+          const firstSelected = productsWithSelection.find(p => p.isSelected);
+          setActiveProduct(firstSelected || productsWithSelection[0]);
         } else {
           setProducts([]);
           setActiveProduct(null);
@@ -84,12 +99,13 @@ export default function App() {
       }
     }
     loadBackendData();
-  }, []); // <-- Corregido: ahora sí cierra el useEffect
+  }, []);
 
-    // Sincronizar el producto activo cuando cambia la selección en la pestaña Productos
+
+  // Sincronizar el producto activo cuando cambia la selección en la pestaña Productos
   useEffect(() => {
     const selectedProducts = products.filter(p => p.isSelected);
-    
+
     if (selectedProducts.length > 0) {
       // Si el producto activo actual ya no está seleccionado, cambiamos al primero de los seleccionados
       if (!activeProduct || !selectedProducts.some(p => p.id === activeProduct.id)) {
@@ -103,12 +119,24 @@ export default function App() {
     }
   }, [products, activeProduct]);
 
-  const handleToggleProductSelection = (productId: string) => {
-    setProducts((prev) =>
-      prev.map((prod) =>
-        prod.id === productId ? { ...prod, isSelected: !prod.isSelected } : prod
-      )
+  const handleToggleProductSelection = async (productId: string) => {
+    // Actualizamos el estado local
+    const updated = products.map((prod) =>
+      prod.id === productId ? { ...prod, isSelected: !prod.isSelected } : prod
     );
+    setProducts(updated);
+
+    // Guardamos en Cognito
+    try {
+      const selectedIds = updated.filter(p => p.isSelected).map(p => p.id);
+      await updateUserAttributes({
+        userAttributes: {
+          'custom:productos': JSON.stringify(selectedIds)
+        }
+      });
+    } catch (err) {
+      console.error("Error guardando productos en Cognito:", err);
+    }
   };
 
   const handleNavigate = (screen: ActiveScreen) => {
