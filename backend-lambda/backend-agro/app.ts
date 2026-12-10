@@ -101,10 +101,17 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
             try {
                 const command = new ScanCommand({ TableName: 'Ofertas' });
                 const response = await docClient.send(command);
+
+                // 👇 AQUÍ ESTÁ LA MAGIA: Mapeamos ofertaId a id 👇
+                const mappedOffers = (response.Items || []).map(item => ({
+                    ...item,
+                    id: item.ofertaId
+                }));
+
                 return {
                     statusCode: 200,
                     headers: corsHeaders,
-                    body: JSON.stringify(response.Items || []),
+                    body: JSON.stringify(mappedOffers),
                 };
             } catch (error) {
                 console.error("Error leyendo ofertas:", error);
@@ -157,30 +164,85 @@ export const handler = async (event: APIGatewayProxyEvent): Promise<APIGatewayPr
                 };
             }
         }
+
+        // --- RUTA PARA ACTUALIZAR OFERTA (PUT) ---
+        if (path === '/offers' && method === 'PUT') {
+            try {
+                const body = JSON.parse(event.body || '{}');
+                const { ofertaId, ...updateData } = body;
+
+                if (!ofertaId) {
+                    return {
+                        statusCode: 400,
+                        headers: corsHeaders,
+                        body: JSON.stringify({ message: "Falta el ofertaId" }),
+                    };
+                }
+
+                // Armamos la expresión de actualización dinámica
+                const updateExpression = Object.keys(updateData)
+                    .map(key => `#${key} = :${key}`)
+                    .join(', ');
+
+                const expressionAttributeNames = Object.keys(updateData).reduce((acc, key) => {
+                    acc[`#${key}`] = key;
+                    return acc;
+                }, {} as Record<string, string>);
+
+                const expressionAttributeValues = Object.keys(updateData).reduce((acc, key) => {
+                    acc[`:${key}`] = updateData[key];
+                    return acc;
+                }, {} as Record<string, any>);
+
+                const command = new UpdateCommand({
+                    TableName: 'Ofertas',
+                    Key: { ofertaId },
+                    UpdateExpression: `set ${updateExpression}`,
+                    ExpressionAttributeNames: expressionAttributeNames,
+                    ExpressionAttributeValues: expressionAttributeValues,
+                    ReturnValues: "ALL_NEW"
+                });
+
+                const response = await docClient.send(command);
+
+                return {
+                    statusCode: 200,
+                    headers: corsHeaders,
+                    body: JSON.stringify(response.Attributes),
+                };
+            } catch (error) {
+                console.error("Error actualizando oferta:", error);
+                return {
+                    statusCode: 500,
+                    headers: corsHeaders,
+                    body: JSON.stringify({ message: "Error al actualizar la oferta" }),
+                };
+            }
+        }
         // --- FIN DEL CÓDIGO NUEVO ---
-    
+
 
         if (path === '/calculator/income' && method === 'POST') {
-        const body = JSON.parse(event.body || '{}');
-        const response = await lambdaCalculateIncome(body.kilos, body.pricePerKg);
+            const body = JSON.parse(event.body || '{}');
+            const response = await lambdaCalculateIncome(body.kilos, body.pricePerKg);
+            return {
+                statusCode: response.statusCode,
+                headers: response.headers,
+                body: JSON.stringify(response.body),
+            };
+        }
+
         return {
-            statusCode: response.statusCode,
-            headers: response.headers,
-            body: JSON.stringify(response.body),
+            statusCode: 404,
+            body: JSON.stringify({ message: "Ruta no encontrada" }),
+        };
+
+    } catch (error) {
+        console.error(error);
+        return {
+            statusCode: 500,
+            body: JSON.stringify({ message: "Error interno" }),
         };
     }
-
-    return {
-        statusCode: 404,
-        body: JSON.stringify({ message: "Ruta no encontrada" }),
-    };
-
-} catch (error) {
-    console.error(error);
-    return {
-        statusCode: 500,
-        body: JSON.stringify({ message: "Error interno" }),
-    };
-}
 };
 

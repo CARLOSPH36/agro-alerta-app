@@ -333,39 +333,48 @@ export async function updateOffer(
   offerId: string,
   updatedData: MarketplaceOfferUpdate
 ): Promise<LambdaResponse<MarketplaceOffer>> {
-  const start = performance.now();
-  await new Promise((resolve) => setTimeout(resolve, 220));
-  const duration = Math.round(performance.now() - start);
-  const offerIndex = memoryOffers.findIndex((offer) => offer.id === offerId);
+  const API_URL = 'https://pftoqs4x47.execute-api.us-east-1.amazonaws.com/Prod';
 
-  if (offerIndex === -1) {
-    throw new Error('No se encontró la oferta que intentas actualizar.');
-  }
-
-  const updatedOffer = { ...memoryOffers[offerIndex], ...updatedData };
+  // Validación básica en el frontend (opcional pero recomendada)
   if (
-    !updatedOffer.cropName.trim() ||
-    !Number.isFinite(updatedOffer.quantity) ||
-    updatedOffer.quantity <= 0 ||
-    !Number.isFinite(updatedOffer.expectedPriceKg) ||
-    updatedOffer.expectedPriceKg <= 0 ||
-    !['Kg', 'Toneladas'].includes(updatedOffer.unit) ||
-    !isIsoDate(updatedOffer.availableDate) ||
-    !isIsoDate(updatedOffer.expirationDate) ||
-    updatedOffer.expirationDate < updatedOffer.availableDate ||
-    !['Disponible', 'Vendido'].includes(updatedOffer.status)
+    updatedData.cropName !== undefined && !updatedData.cropName.trim() ||
+    updatedData.quantity !== undefined && (!Number.isFinite(updatedData.quantity) || updatedData.quantity <= 0) ||
+    updatedData.expectedPriceKg !== undefined && (!Number.isFinite(updatedData.expectedPriceKg) || updatedData.expectedPriceKg <= 0)
   ) {
     throw new Error('Los datos de la oferta no son válidos.');
   }
 
-  memoryOffers[offerIndex] = updatedOffer;
+  try {
+    const response = await fetch(`${API_URL}/offers`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ ofertaId: offerId, ...updatedData })
+    });
 
-  return {
-    statusCode: 200,
-    headers: { 'Content-Type': 'application/json' },
-    body: { ...updatedOffer },
-    lambdaMeta: createLambdaMeta('fn_UpdateMarketplaceOffer', duration)
-  };
+    if (!response.ok) {
+      throw new Error(`Error HTTP: ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    return {
+      statusCode: response.status,
+      headers: { 'Content-Type': 'application/json' },
+      body: data,
+      lambdaMeta: {
+        requestId: 'aws-live-request',
+        functionName: 'AlertaAgroFunction',
+        executionTimeMs: 0,
+        billingDurationMs: 0,
+        memoryUsedMb: 128
+      }
+    };
+  } catch (error) {
+    console.error("Error actualizando oferta en AWS:", error);
+    throw error;
+  }
 }
 
 /**

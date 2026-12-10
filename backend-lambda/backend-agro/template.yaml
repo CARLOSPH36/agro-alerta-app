@@ -70,6 +70,12 @@ Resources:
             RestApiId: !Ref AlertaAgroApi
             Path: /offers
             Method: post
+        UpdateOffers:
+          Type: Api
+          Properties:
+            RestApiId: !Ref AlertaAgroApi
+            Path: /offers
+            Method: put
 
   ScraperFunction:
     Type: AWS::Serverless::Function
