@@ -178,13 +178,17 @@ export default function App() {
 
   const handleSignOut = async () => {
     try {
-      await signOut();
+      await signOut({ global: true }); // Cierra sesión globalmente
       setIsAuthenticated(false);
       setUserRole(null);
+      setIsRoleLoaded(false);
       setActiveScreen('dashboard');
+      setOfferToEdit(null); // Limpiamos cualquier oferta pendiente
     } catch (error: unknown) {
       console.error('Error signing out the Cognito user:', error);
-      window.alert('No se pudo cerrar la sesión. Inténtalo de nuevo.');
+      // Forzamos la limpieza local incluso si falla en AWS
+      setIsAuthenticated(false);
+      setUserRole(null);
     }
   };
 

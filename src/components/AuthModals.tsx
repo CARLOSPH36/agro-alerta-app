@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { confirmSignUp, signIn, signUp } from 'aws-amplify/auth';
+import { confirmSignUp, signIn, signUp, signOut } from 'aws-amplify/auth';
 import { ActiveScreen } from '../types';
 
 interface AuthModalsProps {
@@ -85,7 +85,11 @@ export const AuthModals: React.FC<AuthModalsProps> = ({
         }
         return;
       }
-
+      try {
+        await signOut();
+      } catch (e) {
+        // Ignoramos si falla, porque significa que no había sesión activa
+      }
       const result = await signIn({
         username: email.trim(),
         password
