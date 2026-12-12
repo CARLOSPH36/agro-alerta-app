@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { fetchUserAttributes } from 'aws-amplify/auth';
-import { MarketplaceOffer, UserRole } from '../types';
+import { MarketplaceOffer, UserRole, Product } from '../types';
 import { lambdaGetAllOffers, lambdaGetFarmerOffers, lambdaGetOffers, updateOffer } from '../api/lambdaService';
 
 interface OfertasMarketplaceViewProps {
-  userRole: UserRole | null;
+  userRole: UserRole;
   onEditOffer: (offer: MarketplaceOffer) => void;
+  selectedProducts?: Product[]; // <-- Agrega esta línea
 }
 
 const today = () => {
@@ -52,7 +53,8 @@ const formatContactPhone = (phone: string) => {
 
 export const OfertasMarketplaceView: React.FC<OfertasMarketplaceViewProps> = ({
   userRole,
-  onEditOffer
+  onEditOffer,
+  selectedProducts = []
 }) => {
   const [offers, setOffers] = useState<MarketplaceOffer[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -129,18 +131,27 @@ export const OfertasMarketplaceView: React.FC<OfertasMarketplaceViewProps> = ({
 
   const normalizedSearch = searchQuery.trim().toLocaleLowerCase('es');
 
-  // 1. Primero filtramos por la pestaña seleccionada (Activas o Vendidas)
-  const baseOffers = activeTab === 'activas'
+    // 1. Primero filtramos por la pestaña seleccionada (Activas o Historial)
+  let baseOffers = activeTab === 'activas'
     ? offers.filter(o => o.status === 'Disponible')
     : offers.filter(o => o.status === 'Vendido');
 
-  // 2. Luego aplicamos el filtro de búsqueda (si es que hay uno)
+  // 2. Si es Comprador, filtramos solo los productos de su interés
+  if (userRole === 'Comprador' && selectedProducts.length > 0) {
+    const allowedCropNames = selectedProducts.map(p => p.name.toLocaleLowerCase('es'));
+    baseOffers = baseOffers.filter(offer =>
+      allowedCropNames.includes(offer.cropName.toLocaleLowerCase('es'))
+    );
+  }
+
+  // 3. Finalmente, aplicamos el filtro de búsqueda por texto (si lo hay)
   const displayedOffers = (userRole === 'Agricultor' || !normalizedSearch)
     ? baseOffers
     : baseOffers.filter((offer) =>
       offer.cropName.toLocaleLowerCase('es').includes(normalizedSearch) ||
       offer.location.toLocaleLowerCase('es').includes(normalizedSearch)
     );
+
   return (
     <section className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 pb-28 pt-20 md:max-w-xl">
       <header className="space-y-2">
@@ -161,8 +172,8 @@ export const OfertasMarketplaceView: React.FC<OfertasMarketplaceViewProps> = ({
         <button
           onClick={() => setActiveTab('activas')}
           className={`flex-1 py-2 rounded-xl font-bold text-sm transition-colors ${activeTab === 'activas'
-              ? 'bg-[#28852e] text-white shadow-md'
-              : 'bg-[#e8f0e6] text-[#596557] hover:bg-[#dce6d9]'
+            ? 'bg-[#28852e] text-white shadow-md'
+            : 'bg-[#e8f0e6] text-[#596557] hover:bg-[#dce6d9]'
             }`}
         >
           Mis Ofertas Activas
@@ -170,8 +181,8 @@ export const OfertasMarketplaceView: React.FC<OfertasMarketplaceViewProps> = ({
         <button
           onClick={() => setActiveTab('historial')}
           className={`flex-1 py-2 rounded-xl font-bold text-sm transition-colors ${activeTab === 'historial'
-              ? 'bg-[#28852e] text-white shadow-md'
-              : 'bg-[#e8f0e6] text-[#596557] hover:bg-[#dce6d9]'
+            ? 'bg-[#28852e] text-white shadow-md'
+            : 'bg-[#e8f0e6] text-[#596557] hover:bg-[#dce6d9]'
             }`}
         >
           Historial de Ventas

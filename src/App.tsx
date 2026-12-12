@@ -304,8 +304,12 @@ export default function App() {
           />
         )}
 
-        {isRoleLoaded && activeScreen === 'marketplace' && (
-          <OfertasMarketplaceView userRole={userRole} onEditOffer={handleEditOffer} />
+        {isRoleLoaded && userRole !== null && activeScreen === 'marketplace' && (
+          <OfertasMarketplaceView
+            userRole={userRole}
+            onEditOffer={handleEditOffer}
+            selectedProducts={products.filter(p => p.isSelected)}
+          />
         )}
 
         {isRoleLoaded && activeScreen === 'profile' && <ProfileView onNavigate={handleNavigate} />}
