@@ -219,7 +219,16 @@ export const PublicarOfertaView: React.FC<PublicarOfertaViewProps> = ({
           <span className="text-base font-bold">Producto</span>
           <select
             value={cropName}
-            onChange={(event) => setCropName(event.target.value)}
+            onChange={(event) => {
+              const selectedName = event.target.value;
+              setCropName(selectedName);
+              
+              // Buscamos el producto seleccionado y autocompletamos el precio
+              const selectedProduct = products.find(p => p.name === selectedName);
+              if (selectedProduct) {
+                setExpectedPriceKg(String(selectedProduct.currentPrice));
+              }
+            }}
             className="min-h-12 w-full rounded-xl border border-[#cbd6c8] bg-[#fbfdf9] px-4 text-base outline-none focus:border-[#28852e] focus:ring-2 focus:ring-[#28852e]/20"
           >
             {products.map((product) => (
