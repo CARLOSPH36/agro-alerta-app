@@ -33,7 +33,6 @@ La interfaz está construida como un dashboard de monitoreo con diferentes vista
 | Motion | 12.23.24 | Animaciones |
 | Tailwind CSS | 4.3.3 | Estilos rápidos y consistentes |
 | @tailwindcss/vite | 4.3.3 | Integración de Tailwind con Vite |
-| @google/genai | 2.4.0 | Acceso a servicios de IA/Google GenAI |
 | dotenv | 17.2.3 | Variables de entorno |
 
 ### Entorno de ejecución
@@ -65,7 +64,6 @@ alerta-agro---sistema-de-precios-agrícolas/
 ├── .env.example
 ├── .gitignore
 ├── index.html
-├── metadata.json
 ├── package.json
 ├── tsconfig.json
 ├── vite.config.ts

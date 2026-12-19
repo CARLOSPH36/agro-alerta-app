@@ -1,6 +1,0 @@
-{
-  "name": "Alerta Agro - Sistema de Precios Agrícolas",
-  "description": "Aplicación web interactiva para agricultores y administradores: monitoreo de precios oficiales de mercado mayorista, historial de precios, calculadora de ingresos y gestión de catálogo MINAGRI.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
